@@ -6,6 +6,53 @@
 - `tests/upload_smoke.py <API> tests/sample.mp4` — multipart yükleme, Range 206, bayt eşleşmesi, yetkisiz silme/yükleme 403, kota 413, format 415.
 - Backend smoke (oda/rejoin/host-only/stale seq/WS hello-pong-push/kötü token/oda kalıcılığı) — sonuçlar `test_reports/`.
 
+## 1.8.6 düzeltmesi (29–30 Kasım 2026): TikTok senkronu, altyazı, senkronlu Instagram (beta), beta işaretleri, depo temizliği
+- **TikTok** (gerçek telefonda görülen): TikTok'un oynatıcısı her izleyiciye önce kendi çerez kutusunu gösteriyor. Misafirin
+  üstünde odanın kilidi olduğu için kutuya dokunulamıyordu; TikTok başlamıyor, senkron hiç kurulmuyordu (20 sn sonra hata).
+  Şimdi TikTok'un üstünde kilit yok; misafir videoya dokunup durdurursa oda senkronu onu birkaç saniyede geri oynatır,
+  misafir odaya hiçbir şey göndermez. TikTok hazır olmazsa ya da odanın istediği oynatma 4 sn içinde başlamazsa resmin
+  altında "TikTok çerez tercihini soruyorsa seçimini oynatıcıdaki kutudan yap…" notu çıkar (seçimi kişi yapar). Hata kutusu
+  90 sn bekler. TikTok oynatıcısını çerçevede yeniden yüklerse (seçimden sonra) odanın konumu ve oynat / durdur yeni oynatıcıya
+  yeniden verilir. TikTok'un mesajları her `https://*.tiktok.com` sayfasından ve çerçevenin içindeki bir çerçeveden alınır;
+  komutlar çerçevede o an açık sayfaya gider; "hazır" demeyen oynatıcıda ilk gerçek olay hazır sayılır; durum mesajı
+  göndermeden başlayan oynatma, zamanın ilerlemesinden anlaşılır.
+- **Altyazı:** Türkçe .srt dosyaları çoğu zaman Windows-1254 ya da UTF-16: dosya artık baytlarına bakılarak okunuyor
+  (önce yalnızca UTF-8 okunuyordu: ş, ğ, ı, İ "�" oluyordu). .srt satır satır WebVTT'ye çevriliyor: eksik boş satırlar,
+  "1:2:3,45" gibi kısa zamanlar, konum kodları, {\an8} / <font> kodları, "<3", "-->", <br>, boş satırlar. Satırı olmayan
+  dosya reddediliyor. Telefonda dosya seçici filtrelenmiyor (Android .srt'yi tanımayınca gri gösteriyordu), adı sonra
+  denetleniyor. Odanın altyazısı geldiğinde herkeste açık; kapatan kapalı kalır; oda sahibi yeni dosya eklerse yine açık.
+- **Instagram (yalnızca uygulamada, beta, senkronlu):** uygulamanın tarayıcısında açılan gönderi / Reels. Instagram'ın
+  oynatıcısı bir web sayfasının içinden yönetilemediği için odadaki her telefonda uygulamanın kendi sayfa oynatıcısında
+  Instagram'ın resmî gömme sayfası kendiliğinden açılır ve oda onu kumanda gibi yönetir (oynat / durdur / sar; Instagram
+  videoyu oynat düğmesine dokununca kurduğu için gerekirse o düğmeye bir kez dokunulur; çerez kutusu açıksa dokunulmaz,
+  kişiden bir kez dokunması istenir). Ayrıntı: docs/SERVICES.md. Webde kart "yalnızca uygulamada" der; yeni APK gerekir
+  (`instagram_player`). Gizlilik ve kullanım koşulları (TR/EN, uygulama içi ve GitHub Pages kopyası) buna göre.
+- **Beta işaretleri:** TikTok (web ve uygulama), Reddit ve Instagram (yalnızca uygulama) beta: site listelerinde (ana
+  sayfa, web'in site seçimi, uygulamanın tarayıcısı) ve odada videonun altındaki çubukta "Beta" (`BETA_SITES`,
+  videoda `beta: true`). Kullanım koşullarındaki beta maddesi üçünü sayar.
+- **Depo temizliği:** kullanılmayan 46 shadcn şablon bileşeni (`components/ui`), `use-toast`, `lib/utils`, şablonun
+  `components.json`'ı ve Create React App'in README'si; Emergent döneminden kalan, bugünkü API'ye uymayan deneme betikleri
+  (`tests/*_chrome.py`, `stream_*.py`, `ws_emoji_probe.py`); kullanılmayan eski çeviri kopyası (`packages/localization`) ve
+  onu `/app/` yoluna kopyalayan betik. Uygulamanın giriş noktasından ulaşılabilen her dosya yerinde (68/68).
+- Web (Playwright, Chromium, ağ taklit): TikTok 40/40 (TikTok'un belgelediği postMessage API'sini konuşan taklit oynatıcı:
+  her şeyi durdurup seçimden sonra yeniden yüklenen kutu, çalışan oynatıcının üstündeki kutu, kutusuz; başka TikTok
+  sunucusu, çerçeve içinde çerçeve, "hazır" demeyen, durum mesajsız oynayan, iki kez "hazır" diyen oynatıcı; misafir,
+  oda sahibi, misafirin dokunuşu, oda durunca; YouTube misafirinde kilit duruyor). Aynı test şu anki canlı kodda kilit ve
+  not kontrollerinde düşüyor. Altyazı 22/22 (yedi kodlama, .srt kusurları, oda sahibinin paneli uçtan uca, telefon ve
+  bilgisayarda seçici) + oynatıcıda 10 kontrol (normal ve X çerçevesi: dokunmadan açık, satır 0:01'de ekranda, kapatınca
+  kapalı, yeni dosya yine açık ve satırı ekranda). Eski testler geçti: kick 15, dikey 43, 1.8.5 51, 1.8.6 hızlı 5,
+  kontroller 38, Drive 6, 1.8.4 38, Reddit 8.
+- Instagram (30 Kasım): kontrol betiği Chromium'da Instagram'ı taklit eden sayfalarda 37/37; iki telefonla uçtan uca oda
+  25/25 (gerçek oda sayfası + App.tsx / ServicePlayer taklidi; oda sahibinin oynat / durdur / sar'ı misafirde, misafir
+  kilidi, video ortasında kapatıp yeniden açma, web ve eski uygulama kartı, TikTok'un beta işareti odada / ana sayfada /
+  site seçiminde). Eski web testleri yeniden geçti: TikTok 40, altyazı 22, kontroller 38, kick 15, dikey 43, 1.8.6 hızlı 5,
+  1.8.5 51, 1.8.4 38, Drive 6, Reddit 8 (`idle.test` reddedilen boş oda sahnesinin testi; o özellik kodda yok).
+- Sunucu: `pytest -q tests/test_resolver_sources.py tests/test_services.py` → 113 geçti. Uygulama: `tsc` (strict) temiz,
+  `npm test` 48/48, tarayıcı yardımcıları (Instagram gönderi / Reels / kopyalanan bağlantı) ve algılayıcı geçti.
+- Denenmeyenler: gerçek TikTok ve Instagram (bu ortamdan açılamıyor; Instagram'ın gerçek gömme sayfasının videoyu sayfada
+  oynatıp oynatmadığı da bilinmiyor), gerçek telefon ve Android WebView, hls.js ile oynayan akışta oda altyazısının
+  kendiliğinden açılması (kod okundu, burada hls.js yok). Bkz. BEKLEYENLER.
+
 ## 1.8.6 düzeltmesi (26 Kasım 2026): dikey videonun resmi sohbeti kapatmasın
 - Gerçek telefonda görülen: 3:4 resim sohbeti ekranın altına itiyordu. Resim artık `clamp(16:9, ekran - 430px, 4:5)`
   yüksekliğinde. Web (Playwright): 390x844'te 414 px (3:4 520'ydi), 360x640'ta 210 px, 412x915'te 485 px; üç boyutta da

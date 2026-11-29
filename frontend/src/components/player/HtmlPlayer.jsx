@@ -159,7 +159,7 @@ export const HtmlPlayer = ({ video, ident, playerRef, events, onFatal, onMedia }
     };
   }, [src, video.kind, playerRef, onFatal, attempt, noRef, frameEl]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sub = video.subtitle; // feat worker: the room's subtitle file; each viewer turns it on in the subtitles menu
+  const sub = video.subtitle; // the room's subtitle file: on for every viewer when it arrives (PlayerControls), each can turn it off
   // In the frame the room's subtitle file is added by hand (React draws only the frame itself).
   useEffect(() => {
     if (!noRef || !frameEl || !sub) return undefined;
@@ -169,6 +169,7 @@ export const HtmlPlayer = ({ video, ident, playerRef, events, onFatal, onMedia }
     tr.label = sub.name.replace(/\.(srt|vtt)$/i, "");
     tr.srclang = "und";
     tr.setAttribute("data-room-sub", "1");
+    tr.setAttribute("data-sub-id", sub.id);
     frameEl.appendChild(tr);
     return () => tr.remove();
   }, [noRef, frameEl, sub?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,7 +185,7 @@ export const HtmlPlayer = ({ video, ident, playerRef, events, onFatal, onMedia }
   }
   return (
     <video ref={ref} playsInline preload="auto" className="html-video" data-testid="html-video-player">
-      {sub && <track key={sub.id} kind="subtitles" src={absUrl(sub.url)} label={sub.name.replace(/\.(srt|vtt)$/i, "")} srcLang="und" data-room-sub="1" />}
+      {sub && <track key={sub.id} kind="subtitles" src={absUrl(sub.url)} label={sub.name.replace(/\.(srt|vtt)$/i, "")} srcLang="und" data-room-sub="1" data-sub-id={sub.id} />}
     </video>
   );
 };

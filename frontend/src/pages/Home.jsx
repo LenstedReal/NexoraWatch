@@ -273,7 +273,7 @@ export default function Home() {
         </div>
         <div className="lp-sites">
           {cfg.allowed_sites.filter((s) => !s.app_only).map((s) => (
-            <span key={s.domain} className="lp-site"><Globe size={14} /> {s.name}<small>{s.domain}</small></span>
+            <span key={s.domain} className="lp-site"><Globe size={14} /> {s.name}<small>{s.domain}</small>{s.beta && <span className="beta-tag" data-testid={`site-beta-${s.domain}`}>{t("svc_beta")}</span>}</span>
           ))}
         </div>
         {cfg.allowed_sites.some((s) => s.app_only) && (

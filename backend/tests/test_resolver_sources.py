@@ -114,10 +114,25 @@ def test_tiktok_non_video_pages():
     ("https://www.instagram.com/p/C9xYz12AbCd/embed/captioned/", "https://www.instagram.com/p/C9xYz12AbCd/embed/"),
 ])
 def test_instagram(url, embed):
-    # Instagram's embed has no JavaScript control and its files are locked to Instagram: it cannot play in sync for
-    # everyone, so the link is refused with a clear reason (1.6.2, confirmed 1.8.1: nothing is offered "without sync")
-    assert code_of(url) == "no_sync_source"
+    # 1.8.6: Instagram only from the app's browser (beta). A link pasted on the web is told where it works; picked in
+    # the app (the Instagram page as referer) every phone opens Instagram's official embed page in the app's own page
+    # player and the room drives it: in sync, app only (the web shows a card).
+    assert code_of(url) == "app_only"
     assert resolver._instagram(url, resolver.urlparse(url))["embed_url"] == embed  # still recognised
+    v = asyncio.run(resolver.resolve(url, "https://www.instagram.com/reels/", "Kedi videosu"))
+    assert (v["kind"], v["service"], v["provider"], v["embed_url"], v["beta"]) == ("service", "instagram", "instagram", embed, True)
+    assert v["capabilities"] == {"seek": True, "rate_correction": False, "sync": True, "app_only": True}
+    assert v["url"] == embed.replace("embed/", "") and v["warning"] is None and v["stream_url"] is None
+    assert v["title"] == "Kedi videosu"
+    assert asyncio.run(resolver.resolve(url, "https://www.instagram.com/", "Instagram"))["title"] == "Instagram"
+
+
+def test_instagram_needs_an_instagram_page():
+    url = "https://www.instagram.com/reel/C9xYz12AbCd/"
+    for ref in (None, "https://www.tiktok.com/foryou", "https://instagram.com.evil.example/x"):
+        with pytest.raises(ApiError) as e:
+            asyncio.run(resolver.resolve(url, ref))
+        assert e.value.code == "app_only", ref
 
 
 def test_instagram_profile_is_a_clear_error():
@@ -530,13 +545,15 @@ def test_lists_offer_the_new_sites():
     if os.environ.get("ALLOWED_SITES"):
         pytest.skip("ALLOWED_SITES is set in the environment")
     # 1.8.3: the same list on the web and in the app; Kick (live too) and Reddit are back
-    assert doms == ["youtube.com", "tiktok.com", "x.com", "facebook.com", "twitch.tv", "kick.com", "reddit.com", "drive.google.com"]
-    # 1.8.6: Reddit only in the app's browser, marked beta (the web names it under the list as "app only")
-    assert {s["domain"] for s in config.ALLOWED_SITES if s.get("app_only") and s.get("beta")} == {"reddit.com"}
+    assert doms == ["youtube.com", "tiktok.com", "x.com", "facebook.com", "twitch.tv", "kick.com", "reddit.com", "instagram.com", "drive.google.com"]
+    # 1.8.6: Reddit and Instagram only in the app's browser (the web lists them as "app only"); those two and TikTok
+    # are marked beta in both lists
+    assert {s["domain"] for s in config.ALLOWED_SITES if s.get("app_only")} == {"reddit.com", "instagram.com"}
+    assert {s["domain"] for s in config.ALLOWED_SITES if s.get("beta")} == {"tiktok.com", "reddit.com", "instagram.com"}
     # still accepted as pages (links pasted, or a page picked in the app's browser)
-    for h in ("www.twitter.com", "vm.tiktok.com", "old.reddit.com", "player.kick.com", "vimeo.com", "archive.org"):
+    for h in ("www.twitter.com", "vm.tiktok.com", "old.reddit.com", "player.kick.com", "vimeo.com", "archive.org", "www.instagram.com"):
         assert policy.is_allowed_site(h), h
-    for h in ("instagram.com", "dailymotion.com", "rumble.com", "netflix.com"):  # no sync / paid player only / not offered / DRM
+    for h in ("dailymotion.com", "rumble.com", "netflix.com"):  # paid player only / not offered / DRM
         assert not policy.is_allowed_site(h), h
     assert config.SERVICES_ENABLED is False or os.environ.get("SERVICES_ENABLED")  # 1.8.3: no DRM platforms
 
@@ -794,3 +811,22 @@ def test_tiktok_redirect_reads_only_the_location(monkeypatch):
     assert run("https://vm.tiktok.com/A2/") is None  # relative: resolved against vm.tiktok.com, not a video page there
     assert run("https://vm.tiktok.com/A3/") is None
     assert run("https://vm.tiktok.com/A4/") is None
+
+
+def test_beta_sources_mark_their_videos(redditnet, monkeypatch):
+    # 1.8.6: TikTok (web and app), Reddit and Instagram (app only) are beta: their videos say so (the room shows it)
+    v = resolve("https://www.tiktok.com/@scout2015/video/6718335390845095173")
+    assert v["kind"] == "tiktok" and v["beta"] is True
+    assert resolve("https://www.reddit.com/r/aww/comments/1abcde/kedi_uctu/")["beta"] is True
+    assert asyncio.run(resolver.resolve("https://www.instagram.com/reel/C9xYz12AbCd/", "https://www.instagram.com/"))["beta"] is True
+    resolver._title_cache.clear()
+
+    async def fetch(url):
+        return {"title": "Big Buck Bunny"}
+    monkeypatch.setattr(resolver, "oembed_fetch", fetch)
+    assert "beta" not in resolve("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+    resolver._title_cache.clear()
+    # a file the app's browser found on a beta site's page is beta too; the same file pasted alone is not
+    assert resolver._is_beta({"kind": "hls", "provider": "v.redd.it"}, "https://www.reddit.com/r/aww/comments/1abcde/")
+    assert not resolver._is_beta({"kind": "hls", "provider": "example"}, None)
+    assert not resolver._is_beta({"kind": "youtube", "provider": "youtube"}, "https://www.reddit.com/r/videos/")

@@ -79,6 +79,9 @@ export const PlayerControls = memo(function PlayerControls({ media, stageRef, is
   const [roomSub, setRoomSub] = useState(null); // with hls.js: {label} of the room's <track>, when the room has one
   const trackRef = useRef(-1);
   trackRef.current = track;
+  // The room's subtitle file (added by the host for the room) is on for everyone when it arrives, once per file:
+  // whoever turns it off keeps it off until the host adds another file.
+  const autoSub = useRef(null);
   const [pip, setPip] = useState(false);
   const [fs, setFs] = useState(false);
   const [vol, setVol] = useState(() => {
@@ -258,6 +261,15 @@ export const PlayerControls = memo(function PlayerControls({ media, stageRef, is
     const read = () => {
       const tr = roomTrackEl();
       setRoomSub(tr ? { label: tr.label || "1" } : null);
+      const sid = tr?.getAttribute("data-sub-id");
+      if (tr && sid && autoSub.current !== sid && tr.track) {
+        autoSub.current = sid;
+        try { hls.subtitleDisplay = false; hls.subtitleTrack = -1; } catch { /* stream is gone */ }
+        tr.track.mode = "showing";
+        trackRef.current = ROOM_SUB; // at once: hls.js adding its own tracks right after must not turn it off again
+        setTrack(ROOM_SUB);
+        return;
+      }
       if (tr && trackRef.current !== ROOM_SUB && tr.track && tr.track.mode === "showing") tr.track.mode = "disabled";
       if (!tr && trackRef.current === ROOM_SUB) setTrack(-1);
     };
@@ -277,6 +289,12 @@ export const PlayerControls = memo(function PlayerControls({ media, stageRef, is
       const idx = [];
       for (let i = 0; i < list.length; i += 1) if (list[i].kind === "subtitles" || list[i].kind === "captions") idx.push(i);
       nativeTracks.current = idx;
+      const tr = roomTrackEl();
+      const sid = tr?.getAttribute("data-sub-id");
+      if (tr && sid && autoSub.current !== sid && tr.track) {
+        autoSub.current = sid;
+        idx.forEach((ti) => { list[ti].mode = list[ti] === tr.track ? "showing" : "disabled"; });
+      }
       setTracks(idx.map((ti, n) => ({ i: n, label: list[ti].label || list[ti].language || `${n + 1}` })));
       setTrack(idx.findIndex((ti) => list[ti].mode === "showing"));
     };
@@ -287,7 +305,7 @@ export const PlayerControls = memo(function PlayerControls({ media, stageRef, is
       list.removeEventListener("addtrack", read);
       list.removeEventListener("removetrack", read);
     };
-  }, [el, hls]);
+  }, [el, hls, roomTrackEl]);
   const pickLevel = (i) => {
     try { if (hls) hls.nextLevel = i; } catch { /* stream is gone */ }
     setLevel(i);

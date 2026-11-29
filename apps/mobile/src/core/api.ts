@@ -63,7 +63,7 @@ async function req<T>(method: string, path: string, body?: unknown, timeoutMs = 
 const cred = (i: Identity) => ({ participant_id: i.participant_id, token: i.token });
 const q = (i: Identity) => `participant_id=${encodeURIComponent(i.participant_id)}&token=${encodeURIComponent(i.token)}`;
 
-/** app_only / beta: offered only in the app's browser, marked beta (Reddit since 1.8.6). */
+/** app_only: offered only in the app's browser (Reddit, Instagram since 1.8.6); beta: marked beta (those two and TikTok). */
 export type SiteInfo = { domain: string; name: string; app_only?: boolean; beta?: boolean };
 export type AppConfig = {
   allowed_sites: SiteInfo[];
@@ -78,12 +78,13 @@ export type AppConfig = {
 export const FALLBACK_CONFIG: AppConfig = {
   allowed_sites: [
     { domain: "youtube.com", name: "YouTube" },
-    { domain: "tiktok.com", name: "TikTok" },
+    { domain: "tiktok.com", name: "TikTok", beta: true },
     { domain: "x.com", name: "X" },
     { domain: "facebook.com", name: "Facebook" },
     { domain: "twitch.tv", name: "Twitch" },
     { domain: "kick.com", name: "Kick" },
     { domain: "reddit.com", name: "Reddit", app_only: true, beta: true },
+    { domain: "instagram.com", name: "Instagram", app_only: true, beta: true },
     { domain: "drive.google.com", name: "Google Drive" },
   ],
   web_url: WEB_URL,

@@ -23,7 +23,8 @@ FULL_CAPS = {"seek": True, "rate_correction": True, "sync": True}
 # Official embedded players (YouTube, Vimeo, Twitch, TikTok, Facebook): position sync by seeking, no playback-rate nudging.
 EMBED_CAPS = {"seek": True, "rate_correction": False, "sync": True}
 LIVE_CAPS = {"seek": False, "rate_correction": False, "sync": False}
-# Embeds without a JavaScript API (Instagram, X): everyone sees the same post, nobody can be kept in sync.
+# Embeds without a JavaScript API (Instagram's): nobody can be kept in sync in the room's page (Instagram is played in
+# the app's own page player instead: _instagram_app).
 NOSYNC_CAPS = LIVE_CAPS
 
 # --- Vimeo: official Player SDK (https://github.com/vimeo/player.js). Only URL shapes that carry the numeric id. -------
@@ -109,7 +110,8 @@ TIKTOK_SHORT_PATH = re.compile(r"^/(?:t/)?[A-Za-z0-9]{5,20}/?$")
 TIKTOK_OEMBED = "https://www.tiktok.com/oembed?url="
 TIKTOK_ID = re.compile(r"^\d{15,21}$")
 
-# --- Instagram: official post / reel embed (www.instagram.com/p/<code>/embed). No JavaScript control: no sync. ---------
+# --- Instagram: official post / reel embed (www.instagram.com/p/<code>/embed). No JavaScript control in a frame: it
+# plays in the app's own page player, which drives the embed page itself (_instagram_app). -------------------------
 IG_HOSTS = {"instagram.com", "www.instagram.com", "m.instagram.com"}
 IG_PATH = re.compile(r"^/(?:[A-Za-z0-9_.]{1,30}/)?(p|reels?|tv)/([A-Za-z0-9_-]{5,40})(?:/embed(?:/captioned)?)?/?$")
 
@@ -726,7 +728,8 @@ async def _tiktok(url: str, parsed) -> dict | None:
 
 
 def _instagram(url: str, parsed) -> dict | None:
-    """An Instagram post or reel -> Instagram's own embed (no JavaScript control, no sync)."""
+    """An Instagram post or reel -> Instagram's own embed address (no JavaScript control in a frame; resolve() turns it
+    into the app's synced page player, _instagram_app)."""
     if (parsed.hostname or "").lower() not in IG_HOSTS:
         return None
     m = IG_PATH.match(parsed.path or "")
@@ -1227,7 +1230,40 @@ async def _provider_title(res: dict, page_title: str | None) -> str:
     return f"{label} · {p}" if p else label
 
 
+INSTAGRAM_APP_ONLY = "Instagram yalnızca Nexora uygulamasında (beta) eklenebilir: videoyu uygulamanın tarayıcısında aç ve seç"
+INSTAGRAM_CAPS = {"seek": True, "rate_correction": False, "sync": True, "app_only": True}
+
+
+def _instagram_app(res: dict, custom_title: str | None) -> dict:
+    """1.8.6: an Instagram post / reel picked in the app's browser. Instagram's embed has no JavaScript control, so the
+    room's page cannot keep it in sync; in the app every phone opens Instagram's official embed page in the app's own page
+    player (ServicePlayer, docs/SERVICES.md) and the room drives it like a remote: play / pause / seek. Nothing of the
+    video is fetched, copied or proxied. The web shows a card: Instagram plays only in the app."""
+    seg = "reel" if "/reel/" in res["embed_url"] else "p"
+    code = res["video_id"]
+    title = custom_title if custom_title and custom_title.lower() not in GENERIC_TITLES else "Instagram"
+    return {"url": f"https://www.instagram.com/{seg}/{code}/", "kind": "service", "service": "instagram", "video_id": code,
+            "title": title, "embed_url": res["embed_url"], "stream_url": None, "mime_type": None, "provider": "instagram",
+            "capabilities": dict(INSTAGRAM_CAPS), "beta": True, "warning": None}
+
+
+def _is_beta(res: dict, ref: str | None) -> bool:
+    """A video from a beta site (config.BETA_SITES: TikTok, Reddit, Instagram): by its provider, or a file the app's
+    browser found on such a site's page."""
+    if (res.get("provider") or "") in {d.split(".")[0] for d in config.BETA_SITES}:
+        return True
+    rh = (urlparse(ref).hostname or "").lower() if ref else ""
+    return res.get("kind") in ("direct", "hls") and any(rh == d or rh.endswith("." + d) for d in config.BETA_SITES)
+
+
 async def resolve(url_in, referer=None, title=None) -> dict:
+    res = await _resolve_titled(url_in, referer, title)
+    if _is_beta(res, _clean_referer(referer)):
+        res["beta"] = True  # the room marks the video beta (Stage)
+    return res
+
+
+async def _resolve_titled(url_in, referer=None, title=None) -> dict:
     ref = _clean_referer(referer)
     custom_title = _clean_title(title)
     res = await _resolve(url_in, ref)
@@ -1238,6 +1274,13 @@ async def resolve(url_in, referer=None, title=None) -> dict:
         kind = res.get("kind")
         if kind == "drive_embed":
             raise ApiError(422, "drive_no_stream", "Drive bu dosyayı akış olarak sunmuyor; dosyayı indirip Videoyu yükle ile ekle")
+        if kind == "instagram":
+            # 1.8.6: Instagram only from the app's browser (beta), played in sync in the app's own page player
+            # (_instagram_app). A link pasted on the web gets where it works instead.
+            rh = (urlparse(ref).hostname or "").lower() if ref else ""
+            if not (rh == "instagram.com" or rh.endswith(".instagram.com")):
+                raise ApiError(422, "app_only", INSTAGRAM_APP_ONLY)
+            return _instagram_app(res, custom_title)
         raise ApiError(422, "no_sync_source", "Bu kaynak herkeste aynı anda oynatılamıyor, bu yüzden desteklenmiyor")
     if res.get("kind") in PROVIDER_LABELS:
         res["title"] = await _provider_title(res, custom_title)

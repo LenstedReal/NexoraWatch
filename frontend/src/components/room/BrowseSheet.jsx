@@ -50,7 +50,8 @@ export function BrowseSheet({ onClose, onBring }) {
   const cfg = useAppConfig();
   // Drive files are not browsed: their share link is pasted and the server imports the file.
   // The same sites as the app's browser: every listed site works the same on the web and in the app.
-  // Reddit only in the mobile app's browser (beta): the web names it under the list instead.
+  // Reddit and Instagram only in the mobile app's browser (beta): the web names them under the list instead.
+  // TikTok is beta too (1.8.6): its tile says so.
   const sites = cfg.allowed_sites.filter((s) => s.domain !== "drive.google.com" && !s.app_only);
   const appOnly = cfg.allowed_sites.filter((s) => s.app_only).map((s) => s.name).join(", ");
   const [step, setStep] = useState("sites"); // "sites" → "link"
@@ -288,6 +289,7 @@ export function BrowseSheet({ onClose, onBring }) {
                     <span className="bs-tile" aria-hidden="true">{s.name.slice(0, 1)}</span>
                     <b>{s.name}</b>
                     <small>{s.domain}</small>
+                    {s.beta && <span className="beta-tag bs-beta" data-testid={`browse-beta-${s.domain}`}>{t("svc_beta")}</span>}
                     <ExternalLink className="bs-ext" size={14} aria-hidden="true" />
                   </button>
                 ))}

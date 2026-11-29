@@ -25,6 +25,7 @@
 .bs-site b{max-width:100%;font:700 15px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bs-site small{max-width:100%;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bs-ext{position:absolute;top:14px;right:14px;color:var(--mut)}
+.bs-beta{position:absolute;top:13px;right:36px}
 .bs-legal{display:flex;gap:8px;padding:12px;border-radius:14px;background:var(--s2);border:1px solid var(--bd);color:var(--mut);font-size:12px;line-height:1.45}
 .bs-legal svg{flex-shrink:0;margin-top:1px}
 

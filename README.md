@@ -11,12 +11,13 @@ Arkadaşlarınla aynı videoyu **aynı anda** izlediğin, Rave benzeri birlikte 
 | Kaynak | Nasıl | Eşitleme |
 |---|---|---|
 | YouTube (video, Shorts) | resmî oynatıcı | var |
-| TikTok | resmî gömme oynatıcı; uygulamanın tarayıcısı akıştaki videoları da bulur | var |
+| TikTok (beta) | resmî gömme oynatıcı; uygulamanın tarayıcısı akıştaki videoları da bulur. TikTok'un oynatıcısı bazı izleyicilere önce çerez tercihini sorar, bu yüzden beta olarak işaretli (sitelerin listesinde ve odada "Beta"; 1.8.6) | var |
 | X | gönderinin video dosyası: sunucu adresi X'in gömme verisinden bulur, video telefonlara X'ten gelir. X'in sunucusu başka sitelerin sayfasından gelen isteği reddedip doğrudan açılışa izin veriyorsa video, Referer göndermeyen bir çerçevede oynar (1.8.4) | var |
 | Facebook videoları | resmî oynatıcı (JS SDK). Facebook uygulamasının kopyaladığı paylaşım bağlantıları (fb.watch, facebook.com/share/…) videonun kendi adresine çevrilir (1.8.5) | var |
 | Twitch | resmî oynatıcı: kayıtlı yayınlar ve canlı yayınlar; dik ekranda da oynar (oynatıcı 400×300'ün altına inmez, CSS zoom ile küçültülerek çizilir, 1.8.4) | kayıtlarda tam; canlıda herkes canlıyı izler, oynat/durdur eşit |
 | Kick | canlı yayın, kayıt, klip: Kick'in kendi oynatıcısının aldığı HLS, kendi oynatıcımızda. Kick sunucumuza kanalı vermezse ya da yayın sunucusu başka sitelere kapalıysa canlı kanal Kick'in resmî gömme oynatıcısında açılır (1.8.4) | kayıtlarda tam; canlıda herkes aynı gecikmeyle canlıda, oynat/durdur eşit (Kick'in gömme oynatıcısında da: oda sahibi durdurunca yayın herkeste durur, oynatınca herkes canlıya döner) |
 | Reddit (yalnızca uygulamada, beta) | uygulamanın tarayıcısının sayfada bulduğu Reddit videosu, kendi oynatıcımızda. Reddit sunucumuza gönderi vermediği için web listesinde yok, "yalnızca uygulamada (beta)" olarak anılır (1.8.6) | var |
+| Instagram (yalnızca uygulamada, beta) | uygulamanın tarayıcısında açılan gönderi / Reels. Odadaki her telefonda uygulamanın kendi oynatıcısında Instagram'ın resmî gömme sayfası kendiliğinden açılır; oda bu sayfanın videosunu kumanda gibi yönetir (oynat / durdur / sar; Instagram videoyu ancak oynat düğmesine dokunulunca kurduğu için gerekirse o düğmeye bir kez dokunur). Video kopyalanmaz, indirilmez. Web Instagram'ın oynatıcısını yönetemez: webde "yalnızca uygulamada" kartı görünür, yapıştırılan bağlantı "yalnızca uygulamada" yanıtını alır. Yeni uygulama sürümü gerekir (`instagram_player`; 1.8.6) | var (uygulamada) |
 | Google Drive | herkese açık dosya içe aktarılır | var |
 | MP4 / M3U8 bağlantısı, telefondan yüklenen video | kendi oynatıcımız (kalite, altyazı, sıra) | var |
 
@@ -43,7 +44,6 @@ Liste sitede ve uygulamada birebir aynıdır. Uygulamanın tarayıcısı videoyu
 | `apps/mobile/` | Expo kabuğu: arayüzü WebView'da açar; yerel özellikler (sitelerde video bulma, abonelik servisleri, yatay ekran, derin bağlantı, InMobi reklam modülü) |
 | `site/personal/`, `site/apk/` | me.lenstedreal.info ve apk.lenstedreal.info |
 | `deploy/` | Caddy (HTTPS, üç alan adı) + web derleme |
-| `packages/localization/` | Ortak çeviri dosyası (tr, en, de) |
 | `docs/` | Kurulum, yayın, mimari, eşitleme, reklamlar, abonelik servisleri |
 
 ## Alan adları (Caddy)

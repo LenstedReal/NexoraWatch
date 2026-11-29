@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, TriangleAlert, Volume2, VolumeX, Hand, Pause, Play, Plus, Maximize, Minimize } from "lucide-react";
+import { Clapperboard, TriangleAlert, Volume2, VolumeX, Hand, Pause, Play, Plus, Maximize, Minimize, Info } from "lucide-react";
 import { useI18n, useT } from "@/i18n";
 import { inApp, setOrientation } from "@/lib/native";
 import { HtmlPlayer } from "./HtmlPlayer";
@@ -24,6 +24,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   const plain = fbPlain && video?.kind === "facebook";
   useEffect(() => { onPlainEmbed?.(plain); }, [plain, onPlainEmbed]); // src2: Room shows the "no sync" note
   const [fatal, setFatal] = useState(null);
+  const [tkAsk, setTkAsk] = useState(false); // TikTok's player waits for the person's choice in its own cookie box
   const [retryKey, setRetryKey] = useState(0);
   const [media, setMedia] = useState(null); // {el, hls} of our own player while it is mounted
   const [kickOn, setKickOn] = useState(false); // Kick's embed: is the stream running (the room owner's button shows it)
@@ -43,7 +44,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   const app = inApp();
   const [wide, setWide] = useState(() => window.innerWidth > window.innerHeight);
 
-  useEffect(() => { if (prev.current !== video?.media_id) { prev.current = video?.media_id; setFatal(null); setFbPlain(false); } }, [video?.media_id]);
+  useEffect(() => { if (prev.current !== video?.media_id) { prev.current = video?.media_id; setFatal(null); setFbPlain(false); setTkAsk(false); } }, [video?.media_id]);
   useEffect(() => {
     const el = media?.el;
     if (!el) return undefined;
@@ -94,7 +95,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   } else if (video.kind === "kick") { // Kick's official embed for a live channel: the room runs play / pause (KickPlayer)
     body = <KickPlayer key={sourceKey} video={video} isHost={isHost} playerRef={playerRef} events={sync.events} onState={setKickOn} />;
   } else if (video.kind === "tiktok") { // src2: official embed player, postMessage API (synced)
-    body = <TikTokPlayer key={sourceKey} video={video} isHost={isHost} playerRef={playerRef} events={sync.events} onFatal={onFatal} />;
+    body = <TikTokPlayer key={sourceKey} video={video} isHost={isHost} playerRef={playerRef} events={sync.events} onFatal={onFatal} onConsent={setTkAsk} />;
   } else if (video.kind === "facebook") { // src2: official embedded video player, JS SDK (synced)
     body = <FacebookPlayer key={sourceKey} video={video} lang={lang} playerRef={playerRef} events={sync.events} onFatal={onFatal} onFallback={onFbPlain} onAspect={onAspect} />;
   } else if (SOCIAL_KINDS.has(video.kind)) { // src2: Instagram / X embeds without JS control (no sync)
@@ -116,6 +117,8 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   // Our title, notes and buttons go to a bar under the picture (a side rail on a sideways phone). Only the guest lock,
   // which is transparent, lies over synced provider players.
   const prov = !!video && !own;
+  // TikTok, Reddit and Instagram are beta (1.8.6): the room says so with the video (Instagram's card has its own mark).
+  const beta = !!video?.beta && video.kind !== "service";
   // Vertical: TikTok, YouTube Shorts and Facebook reels by their address (Facebook's frame may first show a 16:9 size
   // while it loads, so a reel stays tall), anything else once its shape is known (our player, Facebook's frame).
   const byAddress = video?.kind === "tiktok" || (video?.kind === "youtube" && /\/shorts\//i.test(video?.url || "")) || (video?.kind === "facebook" && /\/reel\//i.test(video?.href || ""));
@@ -130,8 +133,10 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   const sound = sync.autoMuted && !sync.needsGesture && !fatal && !isHost && (prov || !bare);
 
   /* Guests cannot touch the player: only the host controls what the room watches. Over a provider player a tap on the
-     (invisible) lock also does what the "tap to sync" button in the bar does. */
-  const lock = video && !isHost && !embed && !bare && (
+     (invisible) lock also does what the "tap to sync" button in the bar does.
+     TikTok gets no lock: its player may first ask every viewer, guests too, to choose in its own cookie box, and a guest
+     must be able to reach that box. A guest's tap on the video itself is undone by the sync (the guest follows the host). */
+  const lock = video && !isHost && !embed && !bare && video.kind !== "tiktok" && (
     <div className="lock" data-testid="guest-lock" onClick={prov && sync.needsGesture ? sync.resolveGesture : undefined} />
   );
   const fatalBox = fatal && (
@@ -144,6 +149,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
     </div>
   );
   const warnBox = warning && <div className="stage-warn" data-testid="source-warning"><TriangleAlert size={13} /> <span>{warning}</span></div>;
+  const askBox = tkAsk && video?.kind === "tiktok" && !fatal && <div className="stage-note" role="status" data-testid="tiktok-consent-note"><Info size={13} /> <span>{t("pl_tiktok_consent")}</span></div>;
   const chip = showPaused && <div className="stage-chip" data-testid="paused-chip"><Pause size={12} /> <span className="lbl">{sync.pausedBy ? t("pl_paused_by", { name: sync.pausedBy }) : t("host_paused")}</span></div>;
   const gestureBtn = gesture && <button className="gesture" onClick={sync.resolveGesture} data-testid="tap-to-sync-btn" aria-label={t("tap_sync")}><Hand size={18} /> <span className="lbl">{t("tap_sync")}</span></button>;
   const soundBtn = sound && <button className="sound" onClick={() => sync.setMuted(false)} data-testid="tap-for-sound-btn" aria-label={t("tap_sound")}><VolumeX size={16} /> <span className="lbl">{t("tap_sound")}</span></button>;
@@ -157,8 +163,10 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
           {fatalBox}
         </div>
         <div className="stage-side" data-testid="stage-bar">
+          {askBox}
           {warnBox}
           <div className="stage-bar">
+            {beta && <span className="beta-tag" data-testid="stage-beta">{t("svc_beta")}</span>}
             {video.title && video.kind !== "service" && !SOCIAL_KINDS.has(video.kind) && <div className="stage-title" data-testid="stage-title" title={video.title}>{video.title}</div>}
             {sync.stats.buffering && !fatal && <span className="ring" data-testid="buffering-indicator" />}
             {chip}
@@ -194,7 +202,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
       {video && sync.stats.buffering && !fatal && <div className="loader" data-testid="buffering-indicator"><span className="ring" /></div>}
       {warnBox}
       {chip}
-      {video?.title && !video?.warning && !fatal && <div className="stage-title" data-testid="stage-title">{video.title}</div>}
+      {video?.title && !video?.warning && !fatal && <div className="stage-title" data-testid="stage-title">{beta && <span className="beta-tag" data-testid="stage-beta">{t("svc_beta")}</span>}{video.title}</div>}
       {notice && <div key={n.id} className="nxp-notice" role="status" data-testid="playback-notice">{notice}</div>}
       {gestureBtn}
       {soundBtn}

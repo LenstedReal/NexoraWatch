@@ -460,7 +460,7 @@ def test_resolve_unsynced_sources_are_refused():
     video file in sync since 1.8.2, Kick channels their live HLS since 1.8.3; a post / channel that does not exist (or
     that the test server cannot reach: Kick's bot check, no network) is refused with that reason."""
     for url, codes in (("https://m.kick.com/SomeStreamer", {"kick_offline", "not_found", "kick_app_only"}),
-                       ("https://www.instagram.com/reel/C1a2B3c4D5e/", {"no_sync_source"}),
+                       ("https://www.instagram.com/reel/C1a2B3c4D5e/", {"app_only"}),
                        ("https://x.com/someone/status/1790000000000000001", {"x_unavailable", "x_no_video", "network"})):
         r = requests.post(f"{API}/resolve", json={"url": url})
         assert r.status_code == 422 and r.json()["code"] in codes, (url, r.text)

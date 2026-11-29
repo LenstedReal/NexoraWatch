@@ -2,6 +2,24 @@
 
 Bir dış nedenle şimdilik yapılamayan işler. Engel kalkınca buradan devam edilir.
 
+## 29–30 Kasım 2026: gerçek telefonda denenecekler (bu ortamda yapılamadı)
+
+Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sayfalarla denendi (`docs/TESTING.md`).
+
+- **TikTok, iki telefon:** misafir TikTok'un çerez kutusunu görüp seçim yapabiliyor mu; seçimden sonra video odanın
+  konumundan oynuyor mu; oda sahibi durdurunca ve sardığında misafir uyuyor mu; misafir videoya dokunursa birkaç saniyede
+  odaya dönüyor mu. TikTok 30 Kasım'dan beri beta olarak işaretli (site listelerinde ve odada "Beta"); seçimden sonra da
+  yanıt vermiyorsa (not kalıyor, 90 sn sonra hata kutusu) kaldırılması düşünülür.
+- **Altyazı:** Windows-1254 bir Türkçe .srt (ş, ğ, ı, İ) ile: uygulamada dosya seçicide .srt görünüyor mu, eklenince iki
+  telefonda da kendiliğinden açık mı, harfler doğru mu. HLS akışında (ör. Kick kaydı) da aynısı.
+- **Instagram (beta, senkronlu; yeni APK gerekir):** iki telefonda aynı odada, oda sahibi uygulamanın tarayıcısında bir
+  Reels açıp listeden seçsin. Bakılacaklar: iki telefonda da Instagram'ın gömme sayfası kendiliğinden açılıyor mu; oda
+  sahibi Instagram'ın oynat düğmesine dokununca misafirde de video kendiliğinden başlıyor mu (başlamazsa üstte "Instagram'ın
+  oynat düğmesine bir kez dokun" yazısı çıkmalı); durdurma ve ileri sarma misafirde aynı yere geliyor mu; misafir kendi
+  durdurunca birkaç saniyede odaya dönüyor mu; "Odaya dön" ile köşedeki dik kutuda oynamaya devam ediyor mu; oda sahibi
+  sayfayı kapatıp "Tekrar aç" deyince video kaldığı yerden mi geliyor. Instagram çerez sorarsa seçim kişinin; video
+  sayfada oynamayıp gönderinin kendi sayfasını açıyorsa eşitleme orada da sürmeli. Webde kart "yalnızca uygulamada" der.
+
 ## Dailymotion kaynağı (bırakıldı)
 
 **Karar (26 Kasım 2026):** Dailymotion eklenmiyor. Uygulamanın sahibi ücretli bir paket almamaya karar verdi.

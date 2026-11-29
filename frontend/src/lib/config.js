@@ -4,12 +4,13 @@ import { api } from "@/lib/api";
 export const DEFAULT_CONFIG = {
   allowed_sites: [
     { domain: "youtube.com", name: "YouTube" },
-    { domain: "tiktok.com", name: "TikTok" },
+    { domain: "tiktok.com", name: "TikTok", beta: true },
     { domain: "x.com", name: "X" },
     { domain: "facebook.com", name: "Facebook" },
     { domain: "twitch.tv", name: "Twitch" },
     { domain: "kick.com", name: "Kick" },
     { domain: "reddit.com", name: "Reddit", app_only: true, beta: true },
+    { domain: "instagram.com", name: "Instagram", app_only: true, beta: true },
     { domain: "drive.google.com", name: "Google Drive" },
   ],
   web_url: "https://nexora.lenstedreal.info",

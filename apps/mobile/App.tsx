@@ -49,7 +49,8 @@ export function insetJs(i: { top: number; right: number; bottom: number; left: n
 // 1.8.5: "pick_result" (the site browser stays open and shows what the room did with each video), "share" (Share →
 // Nexora Watch from other apps), "app_state" (the page hears when the app goes to the background). The page also tells
 // the app its browser's user agent once: the site browser presents itself with it (src/core/share.ts cleanUserAgent).
-const CAPS = ["open_external", "service_player", "push", "pick_result", "share", "app_state"];
+// 1.8.6: "instagram_player" (an Instagram post plays in ServicePlayer, Instagram's own embed page, in sync with the room).
+const CAPS = ["open_external", "service_player", "instagram_player", "push", "pick_result", "share", "app_state"];
 const BOOT = `window.__NEXORA_APP__ = { platform: ${JSON.stringify(Platform.OS)}, version: ${JSON.stringify(VERSION)}, caps: ${JSON.stringify(CAPS)} }; try { window.ReactNativeWebView.postMessage(JSON.stringify({ type: "ua", ua: navigator.userAgent })); } catch (e) {} ${ROUTE_REPORTER} true;`;
 // Asking Facebook where a share link leads, before Chrome's own agent is known.
 const FALLBACK_UA = "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -318,7 +319,8 @@ function Shell() {
       // "Watch on the web": the website opens in the phone's browser.
       if (isOwnWebUrl(m.url)) Linking.openURL(m.url).catch(() => {});
     } else if (m.type === "service_open") {
-      // rave: the room's ServiceCard opens the service page; only that service's own https pages are accepted.
+      // rave: the room's ServiceCard opens the page; only that service's own https pages are accepted (for Instagram
+      // exactly the embed page of one post: src/core/serviceController.ts serviceUrlOk).
       if (serviceUrlOk(m.service, m.url)) setSvc({ service: m.service, url: m.url, role: m.role === "host" ? "host" : "guest", key: Date.now() });
     } else if (m.type === "service_cmd") {
       const c = parseServiceCommand(m);
@@ -466,7 +468,7 @@ function Shell() {
           <ActivityIndicator color={C.cyan} size="large" />
         </View>
       )}
-      <ServicePlayer session={svc} commandRef={svcCmd} onReport={toRoom} onClose={closeService} />
+      <ServicePlayer session={svc} commandRef={svcCmd} onReport={toRoom} onClose={closeService} mobileUserAgent={ua} />
       <BrowserModal visible={browser} onClose={onCloseBrowser} onPick={onPick} onPlayNow={onPlayNow} userAgent={ua} backRef={browserBack} />
       {intro && <IntroSplash slogan={t("slogan")} onDone={() => setIntro(false)} />}
     </View>

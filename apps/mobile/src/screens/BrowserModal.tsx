@@ -294,6 +294,7 @@ const TIKTOK_RE = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/(?:@[\w.-]+\/video\/|v
 // TikTok's short share links (Share -> Copy link): the server finds the video through TikTok's oEmbed.
 const TIKTOK_SHORT = /^https?:\/\/(?:(?:vm|vt)\.tiktok\.com\/|(?:www\.|m\.)?tiktok\.com\/t\/)([A-Za-z0-9]{5,20})\/?(?:[?#]|$)/i;
 const X_RE = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(?:([A-Za-z0-9_]{1,15})|i(?:\/web)?)\/status(?:es)?\/(\d{15,21})(?:[/?#]|$)/i;
+const IG_RE = /^https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:[\w.]{1,30}\/)?(p|reels?|tv)\/([A-Za-z0-9_-]{5,40})(?:[/?#]|$)/i;
 const FB_RE = /^https?:\/\/(?:www\.|m\.|web\.)?facebook\.com\/(?:watch\/?\?(?:.*&)?v=(\d{6,20})|[\w.-]+\/videos\/(?:[\w.-]+\/)?(\d{6,20})|reel\/(\d{6,20}))/i;
 // Sites whose page (or post) is offered, never a file the page loads: the server turns the page into the room's video,
 // exactly as it does for a link pasted on the web. YouTube, TikTok, Facebook, Twitch play in their official players;
@@ -308,7 +309,7 @@ const PARTIAL = /\/(?:mp4a|audio)[^/?#]*\/|hls_audio|dash_audio|[_-]audio[_-]?on
 export const isPartialStream = (url: string) => PARTIAL.test(url);
 const HLS_VARIANT = /\/(?:avc1|hevc|hvc1)\/|\/\d{3,4}x\d{3,4}\/|chunklist|hls_\d{3,4}\.m3u8|\/v1\/playlist\/|[_/]\d{3,4}p\d*(?:\.m3u8|\/)/i;
 const HLS_MASTER = /master|playlist|index|manifest|\/pl\/[\w-]+\.m3u8/i;
-const PAGE_KINDS = new Set<DetectedMedia["kind"]>(["youtube", "vimeo", "twitch", "archive", "tiktok", "facebook", "x"]);
+const PAGE_KINDS = new Set<DetectedMedia["kind"]>(["youtube", "vimeo", "twitch", "archive", "tiktok", "facebook", "x", "instagram"]);
 
 /** The room's address of a TikTok video: its own page when the author is known, else TikTok's embed address. */
 export function tiktokItem(id: string, author: string, title: string, page: string, current: boolean): DetectedMedia | null {
@@ -350,7 +351,14 @@ export function pageOffer(url: string, title: string, fallbackTitle: string): De
     const name = shown.toLowerCase() === tl[1].toLowerCase() ? shown : tl[1];
     return { url: `https://www.twitch.tv/${name}`, kind: "twitch", page: url, title: `${name} · Twitch`, how: "page", key: `twitch:${tl[1].toLowerCase()}`, live: true };
   }
-  // Instagram is not offered: its player cannot be kept together. Kick and Reddit: the file their page plays is offered.
+  // Instagram (1.8.6, beta): the post or reel on screen; every phone in the room then opens Instagram's official embed
+  // page in the app's own page player (ServicePlayer), kept in sync by the room. Kick and Reddit: the file their page
+  // plays is offered.
+  const ig = url.match(IG_RE);
+  if (ig) {
+    const seg = /^reels?$/i.test(ig[1]) ? "reel" : "p";
+    return { url: `https://www.instagram.com/${seg}/${ig[2]}/`, kind: "instagram", page: url, title: title.replace(/\s*[•|·-]\s*Instagram\s*$/i, "").trim().slice(0, 120) || "Instagram", how: "page", key: `instagram:${ig[2]}` };
+  }
   const xm = url.match(X_RE);
   if (xm) return { ...xItem(xm[2], xm[1] || "", title.replace(/\s*\/\s*X\s*$/, ""), url, false)!, how: "page" };
   const tt = url.match(TIKTOK_RE);

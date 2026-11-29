@@ -5,6 +5,9 @@
 .stage.prov .stage-pic{position:relative;flex:1 1 auto;min-height:0;aspect-ratio:16/9;background:#000;overflow:hidden}
 .stage.prov .stage-side{flex:none;display:flex;flex-direction:column;min-width:0;background:var(--s1);border-top:1px solid var(--bd)}
 .stage.prov .stage-warn{position:static;background:none;padding:7px 12px 0}
+/* a note about the provider's own player (TikTok's cookie box): our words under the picture, never over it */
+.stage.prov .stage-note{display:flex;gap:6px;align-items:flex-start;padding:8px 12px 0;color:var(--tx);font-size:12px;line-height:1.4}
+.stage.prov .stage-note svg{flex:none;margin-top:2px;color:var(--cy)}
 .stage.prov .stage-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-height:44px;padding:4px 6px 4px 12px}
 .stage.prov .stage-title{position:static;flex:1 1 90px;min-width:0;font:600 13px var(--font);color:var(--tx);text-shadow:none;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stage.prov .stage-bar .ring{flex:none;width:18px;height:18px;border-width:2px}
@@ -21,7 +24,7 @@
   .stage.prov{flex-direction:row}
   .stage.prov .stage-pic{aspect-ratio:auto;min-width:0}
   .stage.prov .stage-side{width:56px;border-top:0;border-left:1px solid var(--bd)}
-  .stage.prov .stage-side .stage-warn,.stage.prov .stage-title,.stage.prov .stage-bar .lbl{display:none}
+  .stage.prov .stage-side .stage-warn,.stage.prov .stage-side .stage-note,.stage.prov .stage-title,.stage.prov .stage-bar .lbl{display:none}
   .stage.prov .stage-bar{flex:1;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;padding:10px 0;gap:8px}
   .stage.prov .stage-tools{flex-direction:column;margin:0;order:-1}
   .stage.prov .gesture,.stage.prov .sound{padding:0;width:40px;height:40px;justify-content:center;border-radius:12px}

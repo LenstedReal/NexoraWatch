@@ -211,6 +211,7 @@ const tr = {
   sp_back_room: "Odaya dön",
   sp_expand: "Servisi büyüt",
   sp_guest: "Oda sahibi yönetiyor",
+  sp_tap_play: "Video başlamadıysa Instagram'ın oynat düğmesine bir kez dokun",
 };
 
 type Dict = typeof tr;
@@ -419,6 +420,7 @@ const en: Dict = {
   sp_back_room: "Back to room",
   sp_expand: "Enlarge the service",
   sp_guest: "The host is in control",
+  sp_tap_play: "If the video hasn't started, tap Instagram's play button once",
 };
 
 const de: Dict = {
@@ -624,6 +626,7 @@ const de: Dict = {
   sp_back_room: "Zurück zum Raum",
   sp_expand: "Dienst vergrößern",
   sp_guest: "Der Host steuert",
+  sp_tap_play: "Falls das Video nicht startet, tippe einmal auf Instagrams Abspielen-Taste",
 };
 
 const DICTS: Record<Lang, Dict> = { tr, en, de };
