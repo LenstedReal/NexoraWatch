@@ -10,6 +10,10 @@ Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sa
   konumundan oynuyor mu; oda sahibi durdurunca ve sardığında misafir uyuyor mu; misafir videoya dokunursa birkaç saniyede
   odaya dönüyor mu. TikTok 30 Kasım'dan beri beta olarak işaretli (site listelerinde ve odada "Beta"); seçimden sonra da
   yanıt vermiyorsa (not kalıyor, 90 sn sonra hata kutusu) kaldırılması düşünülür.
+- **TikTok uygulamada paylaş / yapıştır (yeni APK):** uygulamanın site listesinde TikTok'a dokununca site açılmamalı,
+  "TikTok videosu ekle" kutusu çıkmalı; "TikTok'u aç" TikTok uygulamasını açmalı. TikTok'ta bir videoda Paylaş → (Diğer
+  →) Nexora Watch: video odaya gelmeli, telefon "Odaya eklendi" demeli ve TikTok'a dönmeli. Bağlantıyı kopyala → odada
+  Video sekmesindeki alana yapıştır → Ayarla: aynı video oynamalı.
 - **Altyazı:** Windows-1254 bir Türkçe .srt (ş, ğ, ı, İ) ile: uygulamada dosya seçicide .srt görünüyor mu, eklenince iki
   telefonda da kendiliğinden açık mı, harfler doğru mu. HLS akışında (ör. Kick kaydı) da aynısı.
 - **Instagram (beta, senkronlu; yeni APK gerekir):** iki telefonda aynı odada, oda sahibi uygulamanın tarayıcısında bir

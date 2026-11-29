@@ -19,7 +19,7 @@ import { NexoraAds } from "./modules/nexora-ads/src";
 import { ServicePlayer, type ServiceSession } from "./src/screens/ServicePlayer"; // rave: in-app services (beta)
 import { parseServiceCommand, serviceUrlOk, type ServiceCommand, type ServiceReport } from "./src/core/serviceController";
 import { PickBox, PickWaiters, parsePickResult, roomPath, type PickOutcome } from "./src/core/pick";
-import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, shareText } from "./src/core/share";
+import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, isTikTokShortLink, shareText, tiktokVideoUrl } from "./src/core/share";
 import { moveToBack } from "./modules/nexora-share/src";
 
 /**
@@ -75,6 +75,25 @@ async function expandFacebook(url: string, ua: string | null): Promise<string> {
     clearTimeout(timer);
   }
 }
+
+/** A TikTok share link (vm.tiktok.com/…) asked on the phone: the video's own address, or the link as it was (the server
+ *  then asks TikTok's oEmbed). TikTok answers a phone where it may not answer a server. */
+async function expandTikTok(url: string, ua: string | null): Promise<string> {
+  if (!isTikTokShortLink(url)) return url;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(url, { method: "GET", headers: { "User-Agent": ua || FALLBACK_UA, Accept: "text/html" }, signal: ctl.signal });
+    return tiktokVideoUrl(r.url) ?? url;
+  } catch {
+    return url;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A shared or picked link, made into the video's own address where the phone can find it out (Facebook, TikTok). */
+const expandShared = async (url: string, ua: string | null) => expandTikTok(await expandFacebook(url, ua), ua);
 
 // InMobi IDs: filled at build time from EXPO_PUBLIC_INMOBI_* (app.config.js `extra.inmobi`). Empty = no ads at all.
 const AD_IDS: Partial<AdIds> = (Constants.expoConfig?.extra as any)?.inmobi ?? {};
@@ -188,8 +207,8 @@ function Shell() {
         const raw = firstUrl(shareText(initial));
         if (raw) {
           setStart(tapped.current ?? `${WEB_URL}/?shared=1`);
-          // Opening a room takes the person longer than asking Facebook where a share link leads.
-          const url = await expandFacebook(raw, null);
+          // Opening a room takes the person longer than asking Facebook / TikTok where a share link leads.
+          const url = await expandShared(raw, null);
           picks.picked({ url, page: "", title: "", kind: "page" }, Date.now(), { source: "share", room: "" });
           return;
         }
@@ -345,9 +364,11 @@ function Shell() {
   svcOpen.current = svc ? closeService : null;
 
   // The browser stays open: each pick goes to the room, and the room's answer comes back to the browser's row.
-  const onPick = (m: DetectedMedia): Promise<PickOutcome> => {
+  const onPick = async (m: DetectedMedia): Promise<PickOutcome> => {
     picked.current = true;
-    const res = picks.picked(m, Date.now());
+    // A TikTok share link (pasted in the browser's address field): its video's own address, asked on the phone.
+    const url = m.kind === "tiktok" ? await expandTikTok(m.url, uaRef.current) : m.url;
+    const res = picks.picked(url === m.url ? m : { ...m, url }, Date.now());
     reply(res);
     return waiters.wait(res.id);
   };
@@ -370,7 +391,7 @@ function Shell() {
       toast(t("share_no_link"));
       return;
     }
-    const url = await expandFacebook(raw, uaRef.current);
+    const url = await expandShared(raw, uaRef.current);
     const room = roomPath(lastUrl.current);
     if (!room) {
       picks.picked({ url, page: "", title: "", kind: "page" }, Date.now(), { source: "share", room: "" });

@@ -47,6 +47,14 @@
   kilidi, video ortasında kapatıp yeniden açma, web ve eski uygulama kartı, TikTok'un beta işareti odada / ana sayfada /
   site seçiminde). Eski web testleri yeniden geçti: TikTok 40, altyazı 22, kontroller 38, kick 15, dikey 43, 1.8.6 hızlı 5,
   1.8.5 51, 1.8.4 38, Drive 6, Reddit 8 (`idle.test` reddedilen boş oda sahnesinin testi; o özellik kodda yok).
+- **TikTok uygulamada paylaş / yapıştır ile (30 Kasım):** uygulamanın tarayıcısı TikTok'un sitesini açmaz (telefonun
+  WebView'unda site sürekli uygulamayı istiyor, videolar takılıyor, ekrandaki video bulunamıyordu: "Video aranıyor").
+  TikTok kutucuğu yolu anlatır (TikTok'ta Paylaş → Nexora Watch, ya da Bağlantıyı kopyala → odaya yapıştır) ve TikTok'u
+  açar; adres alanına yapıştırılan TikTok bağlantısı (video sayfası ya da vm.tiktok.com) doğrudan odaya gider; başka bir
+  sitedeki TikTok bağlantısı açılmaz, videosu listede sunulur. Paylaşılan ya da adres alanına yapıştırılan TikTok kısa
+  bağlantısı (vm.tiktok.com) önce telefonda açılır ve videonun kendi adresiyle odaya gider (Facebook'taki gibi; olmazsa
+  sunucu TikTok'un oEmbed'ine sorar). Tarayıcı ekranı Chromium'da React Native'i DOM'a çizen bir taklitle tıklanarak
+  denendi: 17/17; paylaşım yardımcıları birim testli (`npm test` 49/49), yardımcılar ve uygulama `tsc` temiz.
 - Sunucu: `pytest -q tests/test_resolver_sources.py tests/test_services.py` → 113 geçti. Uygulama: `tsc` (strict) temiz,
   `npm test` 48/48, tarayıcı yardımcıları (Instagram gönderi / Reels / kopyalanan bağlantı) ve algılayıcı geçti.
 - Denenmeyenler: gerçek TikTok ve Instagram (bu ortamdan açılamıyor; Instagram'ın gerçek gömme sayfasının videoyu sayfada

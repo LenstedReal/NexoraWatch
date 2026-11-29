@@ -5,6 +5,7 @@ import {
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -431,6 +432,22 @@ const HELPER_DOMAINS = ["tiktokv.com", "tiktokv.us", "tiktokv.eu", "tiktokw.us",
   "tiktokcdn-eu.com", "ttwstatic.com", "byteoversea.com", "ibytedtos.com", "bytedance.com"];
 export const isHelperHost = (host: string) => HELPER_HOSTS.includes(host) || HELPER_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 
+/**
+ * TikTok (1.8.6): its website is not opened in this browser. In a phone's WebView it keeps asking for its app, stalls
+ * its videos and does not tell which video is on screen; videos come to the room the way the web takes them: shared
+ * from TikTok's own app (Share → Nexora Watch, App.tsx) or their link pasted.
+ */
+export function isTikTokHost(host: string): boolean {
+  const h = ALIASES[host] ?? host;
+  return h === "tiktok.com" || h.endsWith(".tiktok.com");
+}
+
+/** A TikTok address typed or pasted here: the video it names (its page or a share link), or null. */
+export function tiktokLinkOffer(url: string): DetectedMedia | null {
+  const offer = copiedOffer(url, "", url, "TikTok");
+  return offer && offer.kind === "tiktok" ? offer : null;
+}
+
 export function isAllowedHost(host: string, sites: SiteInfo[]): boolean {
   const h = ALIASES[host] ?? host;
   return !!h && sites.some((s) => h === s.domain || h.endsWith(`.${s.domain}`));
@@ -527,6 +544,7 @@ export function BrowserModal({
   const [alive, setAlive] = useState(true); // the page is kept while the browser is closed (KEEP_ALIVE_MS)
   const [current, setCurrent] = useState<string | null>(null); // key of the video on screen
   const [webKey, setWebKey] = useState(0); // a new WebView after Android killed the page (see recover)
+  const [tikTok, setTikTok] = useState(false); // the start page shows how TikTok videos are added (isTikTokHost)
   const pageHost = useRef("");
   const lastPage = useRef<string | null>(null);
   const loaded = useRef(false); // a page of the opened site has loaded (a refused link then leaves it on screen)
@@ -620,6 +638,14 @@ export function BrowserModal({
       say(t("b_unsupported"));
       return;
     }
+    if (isTikTokHost(host)) {
+      // TikTok's site is not opened here: a TikTok video link typed or pasted goes to the room, else how to share it.
+      const offer = tiktokLinkOffer(target);
+      if (offer) void pick(offer);
+      else setTikTok(true);
+      return;
+    }
+    setTikTok(false);
     setFound([]);
     setCurrent(null);
     setListOpen(false);
@@ -745,6 +771,29 @@ export function BrowserModal({
                   <Ionicons name="arrow-forward" size={16} color={C.muted} />
                 </Pressable>
               )}
+              {tikTok && (
+                <View style={styles.tk} accessibilityLabel={t("b_tk_title")}>
+                  <Text style={styles.tkTitle}>{t("b_tk_title")}</Text>
+                  <Text style={styles.tkText}>{t("b_tk_why")}</Text>
+                  {(["b_tk_1", "b_tk_2", "b_tk_3"] as const).map((k, i) => (
+                    <View key={k} style={styles.tkStep}>
+                      <Text style={styles.tkNum}>{i + 1}</Text>
+                      <Text style={styles.tkText}>{t(k)}</Text>
+                    </View>
+                  ))}
+                  <Pressable
+                    onPress={() => Linking.openURL("https://www.tiktok.com/").catch(() => say(t("b_tk_noapp"), "error"))}
+                    style={({ pressed }) => [styles.tkGo, pressed && { opacity: 0.85 }]}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="open-outline" size={17} color="#fff" />
+                    <Text style={styles.tkGoText}>{t("b_tk_open")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setTikTok(false)} style={styles.tkBack} accessibilityRole="button">
+                    <Text style={styles.tkBackText}>{t("b_tk_back")}</Text>
+                  </Pressable>
+                </View>
+              )}
               <Text style={styles.startTitle}>{t("b_title")}</Text>
               <Text style={styles.startSub}>{t("b_sub")}</Text>
               <View style={styles.grid}>
@@ -790,6 +839,16 @@ export function BrowserModal({
                 // page itself for web addresses (a frame's http(s) loads never come here), and about any frame for
                 // other schemes (an app's link in a hidden frame).
                 const top = (r as any).isTopFrame !== false;
+                if (top && /^https?:/i.test(r.url) && isTikTokHost(hostOf(r.url))) {
+                  // A link to TikTok on another site's page: its video is offered here, TikTok's site is not opened.
+                  const offer = tiktokLinkOffer(r.url);
+                  if (offer) {
+                    addItem(offer);
+                    setCurrent(offer.key ?? offer.url);
+                  }
+                  say(t(offer ? "b_tk_found" : "b_tk_here"));
+                  return false;
+                }
                 if (isAppLink(r.url)) {
                   // "Open the app" buttons (intent://, the store, app links): refused, the page stays as it was.
                   if (top && /^https?:/i.test(r.url)) say(t("b_app_link"));
@@ -1049,6 +1108,15 @@ const styles = StyleSheet.create({
   siteBeta: { position: "absolute", top: 8, right: 8 },
   legal: { flexDirection: "row", gap: 8, padding: 12, backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.border },
   legalText: { flex: 1, color: C.muted, fontSize: 12, lineHeight: 17 },
+  tk: { gap: 10, padding: 16, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.cyan + "55" },
+  tkTitle: { color: C.text, fontSize: 18, fontWeight: "900" },
+  tkStep: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  tkNum: { width: 22, height: 22, borderRadius: 11, overflow: "hidden", textAlign: "center", lineHeight: 22, fontSize: 12, fontWeight: "900", color: "#000", backgroundColor: C.cyan },
+  tkText: { flex: 1, color: C.text, fontSize: 14, lineHeight: 20 },
+  tkGo: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4, paddingVertical: 13, borderRadius: R.md, backgroundColor: "#fe2c55" },
+  tkGoText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  tkBack: { alignSelf: "center", paddingVertical: 6, paddingHorizontal: 12 },
+  tkBackText: { color: C.muted, fontSize: 13, fontWeight: "700" },
   bottom: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingTop: 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border },
   detectBtn: { flex: 1, height: 42, borderRadius: R.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: C.input },
   detectOn: { backgroundColor: C.purple },

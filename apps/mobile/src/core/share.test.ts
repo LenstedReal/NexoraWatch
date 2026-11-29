@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, shareText } from "./share.ts";
+import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, shareText, isTikTokShortLink, tiktokVideoUrl } from "./share.ts";
 
 test("share links are told apart from room links, and their text is read back", () => {
   const text = "Şuna bak https://vm.tiktok.com/ZMabc12/ #fyp";
@@ -49,4 +49,19 @@ test("the site browser's user agent looks like Chrome, not like a WebView", () =
   assert.equal(cleanUserAgent(chrome), chrome);
   for (const u of ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148", "", null])
     assert.equal(cleanUserAgent(u as string), null, String(u));
+});
+
+test("TikTok share links: recognised, and where they lead is the video's own address", () => {
+  for (const u of ["https://vm.tiktok.com/ZMabc12/", "https://vt.tiktok.com/ZSxyz789", "https://www.tiktok.com/t/ZTabc123/", "https://tiktok.com/t/ZTabc123"])
+    assert.equal(isTikTokShortLink(u), true, u);
+  for (const u of ["https://www.tiktok.com/@a/video/7300000000000000001", "https://vm.tiktok.com/", "https://vm.tiktok.com/ZMabc12/extra",
+    "https://vm.tiktok.com.evil.example/ZMabc12/", "https://www.youtube.com/watch?v=x", "", null])
+    assert.equal(isTikTokShortLink(u), false, String(u));
+  assert.equal(tiktokVideoUrl("https://www.tiktok.com/@hamam.bocegi/video/7301234567890123456?_r=1&_t=ZS-8abc&is_from_webapp=1"),
+    "https://www.tiktok.com/@hamam.bocegi/video/7301234567890123456");
+  assert.equal(tiktokVideoUrl("https://m.tiktok.com/v/7301234567890123456.html?_r=1"), "https://www.tiktok.com/v/7301234567890123456.html");
+  assert.equal(tiktokVideoUrl("https://www.tiktok.com/@a/photo/7301234567890123456"), "https://www.tiktok.com/@a/photo/7301234567890123456");
+  for (const u of ["https://www.tiktok.com/foryou", "https://www.tiktok.com/login?redirect_url=x", "https://www.tiktok.com/@a",
+    "https://www.tiktok.com.evil.example/@a/video/7301234567890123456", "https://vm.tiktok.com/ZMabc12/"])
+    assert.equal(tiktokVideoUrl(u), null, u);
 });

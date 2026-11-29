@@ -85,6 +85,25 @@ export function facebookVideoUrl(url: string | null | undefined, depth = 0): str
   return null;
 }
 
+const TT_SHORT_HOSTS = new Set(["vm.tiktok.com", "vt.tiktok.com"]);
+const TT_HOSTS = new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com"]);
+
+/** A TikTok share link (Share → Copy link, Share → Nexora Watch): vm.tiktok.com/…, vt.tiktok.com/…, tiktok.com/t/…. */
+export function isTikTokShortLink(url: string | null | undefined): boolean {
+  const p = parse(String(url || ""));
+  if (!p) return false;
+  if (TT_SHORT_HOSTS.has(p.host)) return /^\/[A-Za-z0-9]{5,20}\/?$/.test(p.path);
+  return TT_HOSTS.has(p.host) && /^\/t\/[A-Za-z0-9]{5,20}\/?$/.test(p.path);
+}
+
+/** Where a TikTok share link led: the video's own address (what the server takes, without TikTok's tracking), or null. */
+export function tiktokVideoUrl(url: string | null | undefined): string | null {
+  const p = parse(String(url || ""));
+  if (!p || !TT_HOSTS.has(p.host)) return null;
+  const m = p.path.match(/^\/(?:@[\w.-]{1,40}\/(?:video|photo)\/|v\/|embed\/(?:v2\/)?|player\/v1\/)\d{15,21}(?:\.html)?\/?$/);
+  return m ? `https://www.tiktok.com${p.path.replace(/\/$/, "")}` : null;
+}
+
 /**
  * The site browser presents itself as Chrome, not as an app's WebView: sites like TikTok show their "open the app"
  * walls to WebViews. Android WebView's user agent minus what only a WebView carries ("; wv", "Version/4.0") and our
