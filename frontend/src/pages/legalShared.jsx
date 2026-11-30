@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { useAppConfig } from "@/lib/config";
 import { useI18n } from "@/i18n";
 import "@/landing.css";
+import { appInfo, inApp } from "@/lib/native";
 
 // Shared by Legal.jsx (Turkish texts) and LegalEn.jsx (English texts); kept separate to avoid circular imports.
 
@@ -124,6 +125,9 @@ export function SiteFooter({ lang: forced }) {
   const ctx = useLegalLangCtx();
   const i18n = useI18n();
   const lang = valid(forced) || ctx?.lang || uiLang(i18n) || "tr";
+  // In the app: which version is installed (the APK's name carries the same number).
+  const v = inApp() ? appInfo()?.version : null;
+  const appVer = typeof v === "string" && /^\d+(\.\d+){1,3}$/.test(v) ? v : null;
   return (
     <footer className="site-footer" lang={lang}>
       <div className="site-footer-in">
@@ -135,7 +139,7 @@ export function SiteFooter({ lang: forced }) {
           ))}
         </nav>
         <a href={`mailto:${cfg.contact_email}`}>{cfg.contact_email}</a>
-        <small>© {new Date().getFullYear()} {OWNER.brand} · Nexora Watch</small>
+        <small>© {new Date().getFullYear()} {OWNER.brand} · Nexora Watch{appVer ? ` · ${lang === "tr" ? "Uygulama" : "App"} ${appVer}` : ""}</small>
       </div>
     </footer>
   );

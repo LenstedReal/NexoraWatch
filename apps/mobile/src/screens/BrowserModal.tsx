@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { WebView } from "react-native-webview";
+import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, R } from "../theme";
@@ -280,6 +281,8 @@ document.addEventListener('DOMContentLoaded',tick);
 setInterval(tick,1500);
 })();true;`;
 
+const APP_VERSION = Constants.expoConfig?.version ?? "";
+
 const YT_RE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/;
 // Sites with an official player in the room: the page itself is offered (the server turns it into that player).
 const VIMEO_RE = /^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/|channels\/[\w-]+\/|groups\/[\w-]+\/videos\/|album\/\d+\/video\/|showcase\/\d+\/video\/)?(\d{6,12})(?:\/([0-9a-f]{6,16}))?\/?(?:[?#]|$)/i;
@@ -442,6 +445,10 @@ export function isTikTokHost(host: string): boolean {
   return h === "tiktok.com" || h.endsWith(".tiktok.com");
 }
 
+/** TikTok's site in the phone's browser, Chrome: its "Copy link" works there (here it does not). Chrome's own address;
+ *  a plain https link would open TikTok's app when it is installed. */
+export const TIKTOK_IN_CHROME = `googlechrome://navigate?url=${encodeURIComponent("https://www.tiktok.com/")}`;
+
 /** A TikTok address typed or pasted here: the video it names (its page or a share link), or null. */
 export function tiktokLinkOffer(url: string): DetectedMedia | null {
   const offer = copiedOffer(url, "", url, "TikTok");
@@ -545,6 +552,9 @@ export function BrowserModal({
   const [current, setCurrent] = useState<string | null>(null); // key of the video on screen
   const [webKey, setWebKey] = useState(0); // a new WebView after Android killed the page (see recover)
   const [tikTok, setTikTok] = useState(false); // the start page shows how TikTok videos are added (isTikTokHost)
+  // TikTok in Chrome; without Chrome, the phone's own choice for TikTok's address (its browser or TikTok's app).
+  const openTikTok = () =>
+    Linking.openURL(TIKTOK_IN_CHROME).catch(() => Linking.openURL("https://www.tiktok.com/").catch(() => say(t("b_tk_noapp"), "error")));
   const pageHost = useRef("");
   const lastPage = useRef<string | null>(null);
   const loaded = useRef(false); // a page of the opened site has loaded (a refused link then leaves it on screen)
@@ -781,14 +791,11 @@ export function BrowserModal({
                       <Text style={styles.tkText}>{t(k)}</Text>
                     </View>
                   ))}
-                  <Pressable
-                    onPress={() => Linking.openURL("https://www.tiktok.com/").catch(() => say(t("b_tk_noapp"), "error"))}
-                    style={({ pressed }) => [styles.tkGo, pressed && { opacity: 0.85 }]}
-                    accessibilityRole="button"
-                  >
+                  <Pressable onPress={openTikTok} style={({ pressed }) => [styles.tkGo, pressed && { opacity: 0.85 }]} accessibilityRole="button">
                     <Ionicons name="open-outline" size={17} color="#fff" />
                     <Text style={styles.tkGoText}>{t("b_tk_open")}</Text>
                   </Pressable>
+                  <Text style={styles.tkTip}>{t("b_tk_app")}</Text>
                   <Pressable onPress={() => setTikTok(false)} style={styles.tkBack} accessibilityRole="button">
                     <Text style={styles.tkBackText}>{t("b_tk_back")}</Text>
                   </Pressable>
@@ -820,6 +827,8 @@ export function BrowserModal({
                 <Ionicons name="information-circle" size={16} color={C.muted} />
                 <Text style={styles.legalText}>{t("b_legal")}</Text>
               </View>
+              {/* which app is installed: the APK's name carries the same number */}
+              {!!APP_VERSION && <Text style={styles.version}>{t("version", { v: APP_VERSION })}</Text>}
             </ScrollView>
           ) : !alive ? (
             <View style={{ flex: 1, backgroundColor: "#000" }} />
@@ -1115,7 +1124,9 @@ const styles = StyleSheet.create({
   tkText: { flex: 1, color: C.text, fontSize: 14, lineHeight: 20 },
   tkGo: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 4, paddingVertical: 13, borderRadius: R.md, backgroundColor: "#fe2c55" },
   tkGoText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  tkTip: { color: C.muted, fontSize: 12, lineHeight: 17 },
   tkBack: { alignSelf: "center", paddingVertical: 6, paddingHorizontal: 12 },
+  version: { color: C.dim, fontSize: 11, textAlign: "center" },
   tkBackText: { color: C.muted, fontSize: 13, fontWeight: "700" },
   bottom: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingTop: 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border },
   detectBtn: { flex: 1, height: 42, borderRadius: R.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: C.input },

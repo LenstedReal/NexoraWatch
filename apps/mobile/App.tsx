@@ -20,6 +20,7 @@ import { ServicePlayer, type ServiceSession } from "./src/screens/ServicePlayer"
 import { parseServiceCommand, serviceUrlOk, type ServiceCommand, type ServiceReport } from "./src/core/serviceController";
 import { PickBox, PickWaiters, parsePickResult, roomPath, type PickOutcome } from "./src/core/pick";
 import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, isTikTokShortLink, shareText, tiktokVideoUrl } from "./src/core/share";
+import { roomLink } from "./src/core/links";
 import { moveToBack } from "./modules/nexora-share/src";
 
 /**
@@ -412,19 +413,22 @@ function Shell() {
     setBrowser(false);
   };
 
-  // Our own site stays inside the app; everything else (Play Store, GitHub, mail, other sites) opens outside.
+  // Our own site stays inside the app; everything else (Play Store, GitHub, mail, other sites) opens outside, except
+  // TikTok (1.8.7): a TikTok player's logo / "watch on TikTok" would open TikTok's app and take the person out of the
+  // room (src/core/links.ts).
+  const tikTokSaid = useRef(0);
   const onShouldStart = (req: WebViewNavigation & { isTopFrame?: boolean }) => {
     if (req.isTopFrame === false) return true;
-    const u = req.url;
-    if (u.startsWith("about:") || u.startsWith("data:") || u.startsWith("blob:")) return true;
-    let host = "";
-    try {
-      host = new URL(u).host;
-    } catch {
+    const where = roomLink(req.url, WEB_HOST);
+    if (where === "stay") return true;
+    if (where === "tiktok") {
+      if (Date.now() - tikTokSaid.current > 5000) {
+        tikTokSaid.current = Date.now();
+        toast(t("tk_stays"));
+      }
       return false;
     }
-    if (host === WEB_HOST) return true;
-    Linking.openURL(u).catch(() => {});
+    if (where === "outside") Linking.openURL(req.url).catch(() => {});
     return false;
   };
 

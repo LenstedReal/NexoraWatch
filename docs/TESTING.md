@@ -6,6 +6,24 @@
 - `tests/upload_smoke.py <API> tests/sample.mp4` — multipart yükleme, Range 206, bayt eşleşmesi, yetkisiz silme/yükleme 403, kota 413, format 415.
 - Backend smoke (oda/rejoin/host-only/stale seq/WS hello-pong-push/kötü token/oda kalıcılığı) — sonuçlar `test_reports/`.
 
+## 1.8.7 (30 Kasım 2026): TikTok telefonun tarayıcısında, odadan TikTok'a atılma yok, sürüm görünür
+
+- **Neden:** 1.8.6 APK'sında TikTok'un sitesi uygulamanın içinde açılıyordu; orada bağlantı bile kopyalanamıyordu.
+- **Uygulama:** site listesinde TikTok kutucuğu artık siteyi uygulamada açmaz; kutudaki "TikTok'u tarayıcıda aç" TikTok'u
+  Chrome'da açar (`googlechrome://navigate`; Chrome yoksa telefonun TikTok adresi için seçtiği uygulama). Orada Paylaş →
+  Bağlantıyı kopyala, odada yapıştır. TikTok uygulamasından Paylaş → Nexora Watch da çalışır; kısa bağlantı
+  (vm.tiktok.com) önce telefonda videonun kendi adresine çevrilir.
+- **Oda:** odadaki sayfadan TikTok'a giden bir bağlantı (TikTok oynatıcısının logosu, "TikTok'ta izle", TikTok uygulamasının
+  kendi adresleri) izlenmez: kişi TikTok uygulamasına atılıp odadan çıkmaz, kısa bir yazı çıkar (`src/core/links.ts`).
+- **Sürüm:** uygulama 1.8.7 (app.json, package.json; APK'nın adı `nexora-watch-1.8.7-<build>.apk`). Hangi APK'nın kurulu
+  olduğu uygulamanın içinde görünür: sitenin altında "Uygulama 1.8.7", site listesinin altında "Sürüm 1.8.7".
+- **Testler (hepsi burada yeniden koşturuldu):** uygulama `npm test` 52/52 (yeni: oda bağlantıları), `tsc` (strict) temiz,
+  tarayıcı yardımcıları ve algılayıcı geçti, App.tsx paketleniyor; site tarayıcısı ekranı Chromium'da (React Native'i
+  DOM'a çizen taklit) 19/19. Web: Instagram odası 25, Instagram kontrol betiği 37, TikTok 40, altyazı 22, kontroller 38,
+  kick 15, dikey 43, 1.8.6 hızlı 5, 1.8.5 51, 1.8.4 38, Drive 6, Reddit 8, alt bilgideki sürüm 3. Sunucu 113.
+- **Denenmeyenler:** gerçek telefon, gerçek TikTok ve Chrome'un davranışı (Chrome'un TikTok'u kendi içinde açması, TikTok
+  uygulamasının paylaşma listesi). Bkz. BEKLEYENLER.
+
 ## 1.8.6 düzeltmesi (29–30 Kasım 2026): TikTok senkronu, altyazı, senkronlu Instagram (beta), beta işaretleri, depo temizliği
 - **TikTok** (gerçek telefonda görülen): TikTok'un oynatıcısı her izleyiciye önce kendi çerez kutusunu gösteriyor. Misafirin
   üstünde odanın kilidi olduğu için kutuya dokunulamıyordu; TikTok başlamıyor, senkron hiç kurulmuyordu (20 sn sonra hata).
