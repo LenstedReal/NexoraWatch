@@ -72,6 +72,7 @@ export default function Home() {
   const [code, setCode] = useState((params.get("join") || "").toUpperCase());
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState(recentRooms);
+  const [exists, setExists] = useState(null); // {code, name}: the person's open room (one at a time, 1.8.9)
   const formRef = useRef(null);
   const app = inApp(); // inside the mobile app there is nothing to download and no "web" to switch to
 
@@ -98,6 +99,12 @@ export default function Home() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const enter = (res, n) => {
+    saveNickname(n);
+    saveIdent(res.room.code, { participant_id: res.participant.id, token: res.token, nickname: n });
+    nav(`/room/${res.room.code}`, { state: { room: res.room } });
+  };
+
   const go = async (e) => {
     e.preventDefault();
     const n = nick.trim();
@@ -105,12 +112,28 @@ export default function Home() {
     const c = code.trim().toUpperCase();
     if (mode === "j" && c.length !== 6) return toast.error(t("need_code"));
     setBusy(true);
+    setExists(null);
     try {
       // An empty room name becomes "<nickname>'s room" in the creator's language. Joining reuses the seat instead of creating a duplicate participant.
       const res = mode === "c" ? await api.createRoom(n, name.trim() || defaultRoomName(t, lang, n)) : await api.joinRoom(c, n, getIdent(c));
-      saveNickname(n);
-      saveIdent(res.room.code, { participant_id: res.participant.id, token: res.token, nickname: n });
-      nav(`/room/${res.room.code}`, { state: { room: res.room } });
+      enter(res, n);
+    } catch (ex) {
+      // One open room per person (this device and the devices linked with it): go there, or close it and open the new one.
+      if (ex.code === "room_exists" && ex.data?.room?.code) setExists(ex.data.room);
+      else toast.error(errorText(t, ex));
+      setBusy(false);
+    }
+  };
+
+  const replaceRoom = async () => {
+    const n = nick.trim();
+    if (!n) return toast.error(t("need_nickname"));
+    setBusy(true);
+    try {
+      const res = await api.createRoom(n, name.trim() || defaultRoomName(t, lang, n), true);
+      if (exists?.code) clearIdent(exists.code); // closed: not a "recent room" any more
+      setExists(null);
+      enter(res, n);
     } catch (ex) {
       toast.error(errorText(t, ex));
       setBusy(false);
@@ -214,6 +237,17 @@ export default function Home() {
               {busy ? <Loader2 size={18} className="spin" /> : mode === "c" ? <Sparkles size={17} /> : <ArrowRight size={17} />}
               {mode === "c" ? t("create") : t("join")}
             </button>
+            {exists && mode === "c" && (
+              <div className="exists" role="alert" data-testid="room-exists">
+                <b>{t("room_exists_title")}</b>
+                <span data-testid="room-exists-room">{exists.name ? `${exists.name} · ${exists.code}` : exists.code}</span>
+                <small>{t("room_exists_note")}</small>
+                <div className="exists-acts">
+                  <button type="button" className="btn sm" onClick={() => nav(`/room/${exists.code}`)} data-testid="room-exists-go">{t("room_exists_go")}</button>
+                  <button type="button" className="btn sm danger" disabled={busy} onClick={replaceRoom} data-testid="room-exists-replace">{t("room_exists_replace")}</button>
+                </div>
+              </div>
+            )}
             <p className="note">
               {t("lp_accept", { age: cfg.min_age || 16 })} <Link to="/kosullar">{t("lp_terms")}</Link> · <Link to="/gizlilik">{t("lp_privacy")}</Link>
             </p>

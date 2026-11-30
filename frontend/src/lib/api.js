@@ -3,10 +3,11 @@ import { deviceHeaders, getDevice, markRegistered, markUnregistered } from "@/li
 const BASE = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, data) {
     super(message);
     this.status = status;
     this.code = code;
+    this.data = data || {}; // the rest of the answer (e.g. room_exists: the open room)
   }
 }
 
@@ -31,7 +32,7 @@ async function req(method, path, body, timeoutMs = TIMEOUT_MS, extraHeaders) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(res.status, data.code || `http_${res.status}`, typeof data.detail === "string" ? data.detail : `HTTP ${res.status}`);
+    throw new ApiError(res.status, data.code || `http_${res.status}`, typeof data.detail === "string" ? data.detail : `HTTP ${res.status}`, data);
   }
   return data;
 }
@@ -77,7 +78,8 @@ const wsBase = () => {
 export const wsUrl = (code, ident) => `${wsBase()}/api/ws?code=${encodeURIComponent(code)}&${q(ident)}`;
 
 export const api = {
-  createRoom: (nickname, name) => withDev("POST", "/rooms", { nickname, name }),
+  // replace: the person's open room (on this or a linked device) is closed and the new one opened (1.8.9)
+  createRoom: (nickname, name, replace) => withDev("POST", "/rooms", { nickname, name, ...(replace ? { replace: true } : {}) }),
   joinRoom: (code, nickname, ident) => withDev("POST", `/rooms/${code}/join`, { nickname, ...(ident ? cred(ident) : {}) }),
   people: () => withDev("GET", "/devices/me/people"),
   pushOff: () => withDev("POST", "/devices/me/push", { token: null }),

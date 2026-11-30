@@ -4,7 +4,8 @@
 #
 # What it does: fast-forward the checkout (compose file), pull the two images that GitHub built,
 # restart, verify that the new version answers. It never builds on the server, never rewrites git
-# history and never touches .env, docker-compose.override.yml or the data volumes.
+# history and never touches .env, docker-compose.override.yml or the data volumes. If GitHub's history was rewritten
+# with the same content (1.8.9: commit messages cleaned), the checkout follows it (only when nothing would be lost).
 set -euo pipefail
 
 BACKEND_IMAGE=ghcr.io/lenstedreal/nexora-watch-backend
@@ -29,8 +30,17 @@ main() {
   export GIT_TERMINAL_PROMPT=0
   git fetch --quiet --prune origin main || fail "GitHub'dan kod alinamadi (git fetch). / git fetch failed."
   if ! git merge --ff-only --quiet FETCH_HEAD; then
-    git status --short | head -20 | quote
-    fail "Sunucudaki kopya ileri sarilamiyor: yerel degisiklik var ya da gecmis degismis (docs/DEPLOY.md > Sorun giderme). / The server checkout cannot be fast-forwarded."
+    # GitHub's history was rewritten with the same content (commit messages or authors edited): the server's commit
+    # is in the new history under another id (same tree). Then the checkout moves over to the new history; local
+    # changes are kept (reset --keep refuses to touch them). Anything else stops the update, as before.
+    here="$(git rev-parse 'HEAD^{tree}')"
+    trees=$'\n'"$(git log --format=%T FETCH_HEAD)"$'\n'
+    if [[ "$trees" == *$'\n'"$here"$'\n'* ]] && git reset --quiet --keep FETCH_HEAD; then
+      echo "  gecmis yeniden yazilmis (icerik ayni); kopya yeni gecmise tasindi"
+    else
+      git status --short | head -20 | quote
+      fail "Sunucudaki kopya ileri sarilamiyor: yerel degisiklik var ya da gecmis degismis (docs/DEPLOY.md > Sorun giderme). / The server checkout cannot be fast-forwarded."
+    fi
   fi
   echo "  kod: $(git rev-parse --short HEAD)"
 

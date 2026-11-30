@@ -373,4 +373,11 @@ html.in-app .lp-nav-cta,html.in-app [data-testid="cta-store"],html.in-app .lp-so
 .dlink-acts .btn:disabled,.dlink .set:disabled{opacity:.55}
 .dlink-off{margin-inline-start:auto;font-size:12px}
 .dlink-code a.btn{color:var(--cy);text-decoration:none}
+/* 1.8.9: one open room per person (home page, under the create button) */
+.exists{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--s3);border:1px solid var(--bd2);text-align:start}
+.exists b{font:600 14px var(--head)}
+.exists span{font-size:13px;color:var(--tx);overflow-wrap:anywhere}
+.exists small{font-size:12px;color:var(--mut)}
+.exists-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn.danger{color:var(--err);border-color:#ff4d6d66}
 .open-app{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--cy);text-decoration:none;padding:6px 4px}

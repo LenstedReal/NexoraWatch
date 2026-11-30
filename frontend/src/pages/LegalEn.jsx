@@ -35,7 +35,7 @@ export function PrivacyEn() {
         </li>
         <li>
           <b>Technical data:</b> IP address, request time, standard connection information sent by your device/browser, and sync
-          measurements (network latency, playback drift, number of reconnections, number of player errors).
+          measurements (network latency, playback drift, number of reconnections, number of player errors). To stop one person from opening several rooms at once, a hash derived from the IP address of the connection that opened a room (not the address itself) is kept in the room record and deleted with the room.
         </li>
         <li>
           <b>Anonymous device ID and notification token:</b> the app and the website create a random device ID that is not linked to your

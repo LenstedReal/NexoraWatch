@@ -134,8 +134,8 @@ async def _links():
         async def names(h):
             return [p["nickname"] for p in (await c.get("/api/devices/me/people", headers=h)).json()["people"]]
 
-        # Ayşe's app watched with Fatih's website
-        host = (await c.post("/api/rooms", json={"nickname": "Ayşe"}, headers=app_h)).json()
+        # Aylin's app watched with Fatih's website
+        host = (await c.post("/api/rooms", json={"nickname": "Aylin"}, headers=app_h)).json()
         code = host["room"]["code"]
         guest = (await c.post(f"/api/rooms/{code}/join", json={"nickname": "Fatih"}, headers=fw_h)).json()
         ids = [host["participant"]["id"], guest["participant"]["id"]]
@@ -169,7 +169,7 @@ async def _links():
         assert r.json()["sent"] is True and sent[n0][0] == "fcm-f-app-123456"
         # forgetting him on the website forgets him on the app too
         await c.delete(f"/api/devices/me/people/{rows[0]['device_id']}", headers=web_h)
-        assert await names(app_h) == [] and await names(fw_h) == ["Ayşe"]
+        assert await names(app_h) == [] and await names(fw_h) == ["Aylin"]
         # unlinking: each device on its own again
         assert (await c.delete("/api/devices/me/link", headers=web_h)).json()["linked"] is False
         assert (await c.get("/api/devices/me/link", headers=app_h)).json() == {"linked": False, "devices": 1}
@@ -186,3 +186,58 @@ async def _links():
 
 def test_device_links():
     asyncio.run(_links())
+
+
+async def _one_room():
+    """1.8.9: one open room per person (this device and the devices linked with it), and per nickname + network."""
+    for lim in (D.register_limiter, D.link_code_limiter, D.link_try_limiter, D.link_ip_limiter):
+        lim.hits.clear()
+    t = httpx.ASGITransport(app=server.app)
+    async with httpx.AsyncClient(transport=t, base_url="http://t") as c:
+        async def device():
+            d = {"device_id": uuid.uuid4().hex, "secret": uuid.uuid4().hex}
+            assert (await c.post("/api/devices", json=d)).status_code == 200
+            return {"X-Nexora-Device": d["device_id"], "X-Nexora-Key": d["secret"]}
+        a, b, linked = await device(), await device(), await device()
+        first = (await c.post("/api/rooms", json={"nickname": "Kerem", "name": "Film"}, headers=a)).json()
+        code = first["room"]["code"]
+        # the same device again: refused, with its open room
+        r = await c.post("/api/rooms", json={"nickname": "Kerem"}, headers=a)
+        assert r.status_code == 409 and r.json()["code"] == "room_exists"
+        assert r.json()["room"] == {"code": code, "name": "Film"}
+        # a linked device: the same person
+        lc = (await c.post("/api/devices/me/link-code", headers=a)).json()["code"]
+        assert (await c.post("/api/devices/me/link", json={"code": lc}, headers=linked)).json()["devices"] == 2
+        r = await c.post("/api/rooms", json={"nickname": "Kerem K"}, headers=linked)
+        assert r.status_code == 409 and r.json()["room"]["code"] == code
+        # "close it and open a new one": the old room is closed for everyone
+        r = await c.post("/api/rooms", json={"nickname": "Kerem", "replace": True}, headers=linked)
+        assert r.status_code == 200 and r.json()["room"]["code"] != code
+        new_code = r.json()["room"]["code"]
+        assert (await c.get(f"/api/rooms/{code}")).json()["code"] == "room_closed"
+        # an unlinked device with the same nickname from the same network: refused, the code is not given out
+        r = await c.post("/api/rooms", json={"nickname": " kerem "}, headers=b)
+        assert r.status_code == 409 and r.json()["code"] == "room_exists_here" and "room" not in r.json()
+        r = await c.post("/api/rooms", json={"nickname": "Kerem", "replace": True}, headers=b)
+        assert r.status_code == 409 and r.json()["code"] == "room_exists_here"  # replace needs a linked device
+        # another nickname: fine
+        other = await c.post("/api/rooms", json={"nickname": "Selin"}, headers=b)
+        assert other.status_code == 200
+        # no device at all: nickname + network still count; once that room is closed, it works
+        assert (await c.post("/api/rooms", json={"nickname": "Selin"})).json()["code"] == "room_exists_here"
+        o = other.json()
+        assert (await c.post(f"/api/rooms/{o['room']['code']}/close",
+                             json={"participant_id": o["participant"]["id"], "token": o["token"]})).status_code == 200
+        r = await c.post("/api/rooms", json={"nickname": "Selin"})
+        assert r.status_code == 200
+        # rooms whose host has not been around for a while do not block the nickname
+        await db.room_participants.update_many({"room_code": r.json()["room"]["code"]},
+                                               {"$set": {"last_seen_at": D._now() - timedelta(hours=2)}})
+        assert (await c.post("/api/rooms", json={"nickname": "Selin"})).status_code == 200
+        # the person's own room is still found after a transfer back and forth? only the host's device counts:
+        n = await c.post("/api/rooms", json={"nickname": "Kerem"}, headers=a)
+        assert n.status_code == 409 and n.json()["room"]["code"] == new_code
+
+
+def test_one_open_room_per_person():
+    asyncio.run(_one_room())

@@ -200,8 +200,11 @@ gh secret set DEPLOY_USER -R LenstedReal/nexora-watch -b ubuntu
 
 Secret'lar yoksa imajlar yine derlenir, sunucu adımı uyarı verip atlanır.
 
-Kurallar: sunucudaki kopya yalnızca ileri sarılır (`git merge --ff-only`); `git reset --hard` ve force push
-kullanılmaz. `.env`, `docker-compose.override.yml` ve veri birimlerine dokunulmaz.
+Kurallar: sunucudaki kopya yalnızca ileri sarılır (`git merge --ff-only`); `git reset --hard` kullanılmaz. `.env`,
+`docker-compose.override.yml` ve veri birimlerine dokunulmaz. GitHub'daki geçmiş aynı içerikle yeniden yazıldıysa
+(1.8.9: commit mesajlarından satır silindi) sunucudaki commit yeni geçmişte başka bir kimlikle durur; betik bunu ağaç
+özetinden tanır ve kopyayı `git reset --keep` ile yeni geçmişe taşır (yerel değişiklik varsa dokunmaz, çakışırsa durur).
+İçerik farklıysa eskisi gibi durur.
 
 ## Android App Links (1.8.8): davet bağlantısı uygulamada açılır
 

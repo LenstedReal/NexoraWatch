@@ -10,12 +10,12 @@ from config import MEDIA_SIGNING_SECRET
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, detail: str):
-        self.status, self.code, self.detail = status, code, detail
+    def __init__(self, status: int, code: str, detail: str, extra: dict | None = None):
+        self.status, self.code, self.detail, self.extra = status, code, detail, extra or {}
 
 
 def api_error_response(exc: ApiError) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail, "code": exc.code}, status_code=exc.status)
+    return JSONResponse({**exc.extra, "detail": exc.detail, "code": exc.code}, status_code=exc.status)
 
 
 def new_token() -> str:

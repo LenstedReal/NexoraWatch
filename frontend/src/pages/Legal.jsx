@@ -43,7 +43,7 @@ function PrivacyTr() {
         </li>
         <li>
           <b>Teknik veriler:</b> IP adresi, istek zamanı, cihaz/tarayıcı tarafından gönderilen standart bağlantı bilgileri, senkron ölçümleri
-          (ağ gecikmesi, oynatma sapması, yeniden bağlanma sayısı, oynatıcı hata sayısı).
+          (ağ gecikmesi, oynatma sapması, yeniden bağlanma sayısı, oynatıcı hata sayısı). Aynı kişinin aynı anda birden çok oda açmasını önlemek için, odayı açan bağlantının IP adresinden türetilen bir özet (adresin kendisi değil) oda kaydında tutulur ve odayla birlikte silinir.
         </li>
         <li>
           <b>Anonim cihaz kimliği ve bildirim anahtarı:</b> Uygulama ve site, adını bilmediğimiz rastgele bir cihaz kimliği oluşturur.

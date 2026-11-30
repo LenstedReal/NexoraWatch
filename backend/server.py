@@ -81,9 +81,24 @@ async def server_time():
 
 @app.post("/api/rooms")
 async def create_room(request: Request):
+    """One open room per person (1.8.9). A person = this device and the devices linked with it: a second room is
+    refused with the open one's code (go there, or close it with "replace": true and open the new one). Devices that
+    are not linked cannot be known as one person; the same nickname from the same network counts as the same person
+    while that room's host is around (its code is not given out)."""
     b = await body(request)
-    res = await R.create_room(b.get("nickname"), b.get("name"))
-    await D.attach_device(res["room"]["code"], res["participant"]["id"], await D.device_from_headers(request, required=False))
+    dev = await D.device_from_headers(request, required=False)
+    net = R.net_key(request.client.host if request.client else "?")
+    mine = await R.open_room_of(await D._members(dev)) if dev else None
+    if mine:
+        old, host = mine
+        if b.get("replace") is not True:
+            raise ApiError(409, "room_exists", "Zaten açık bir odan var", {"room": {"code": old.code, "name": old.name}})
+        await R.close_room(old, host)
+        await hub.close_room(old.code, {"type": "room_closed", "code": "room_closed", "detail": "Oda sahibi odayı kapattı"})
+    elif await R.open_room_here(b.get("nickname"), net):
+        raise ApiError(409, "room_exists_here", "Bu ağdan bu rumuzla açılmış bir oda zaten var")
+    res = await R.create_room(b.get("nickname"), b.get("name"), net=net)
+    await D.attach_device(res["room"]["code"], res["participant"]["id"], dev)
     return res
 
 

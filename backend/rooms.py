@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import re
 import secrets
 import time
@@ -8,7 +10,7 @@ from typing import Optional
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from config import ROOM_LIFETIME_S
+from config import MEDIA_SIGNING_SECRET, ROOM_LIFETIME_S
 from db import db
 from models import Room, RoomMessage, RoomParticipant, RoomPlayback
 from security import ApiError, hash_token, new_token
@@ -139,7 +141,55 @@ async def _add_participant(code: str, nickname: str, role: str) -> tuple[RoomPar
     return p, token
 
 
-async def create_room(nickname_in, name_in) -> dict:
+# --- one open room per person (1.8.9) -----------------------------------------------------------------------
+NET_ACTIVE_S = 30 * 60  # a room of the same nickname + network counts while its host was here in the last 30 min
+
+
+def net_key(ip: str) -> str:
+    """Which network a request came from, without keeping the address: a keyed hash, kept with the room only."""
+    return hmac.new(MEDIA_SIGNING_SECRET.encode(), (ip or "?").encode(), hashlib.sha256).hexdigest()[:24]
+
+
+def nick_key(nickname) -> str:
+    return " ".join(nickname.split()).casefold() if isinstance(nickname, str) else ""
+
+
+async def open_room_of(device_ids: list) -> Optional[tuple[Room, RoomParticipant]]:
+    """The open room hosted by one of these devices (one person: a device and the devices linked with it)."""
+    if not device_ids:
+        return None
+    now = utcnow()
+    async for d in db.room_participants.find({"device_id": {"$in": list(device_ids)}, "role": "host"}).sort("joined_at", -1):
+        room = Room.from_mongo(await db.rooms.find_one({"code": d.get("room_code")}))
+        if room and room.status == "active" and room.expires_at > now and room.host_id == d.get("participant_id"):
+            return room, RoomParticipant.from_mongo(d)
+    return None
+
+
+async def open_room_here(nickname, net: str) -> Optional[Room]:
+    """An open room opened with this nickname from this network whose host is still around (unlinked devices of
+    the same person: the website and the app on one phone). Its code is not given out: nothing proves it is theirs."""
+    nk = nick_key(nickname)
+    if not nk or not net:
+        return None
+    from hub import hub
+    now = utcnow()
+    async for doc in db.rooms.find({"status": "active", "net": net, "host_nick": nk}):
+        room = Room.from_mongo(doc)
+        if room.expires_at <= now:
+            continue
+        if room.host_id in set(hub.online_ids(room.code)):
+            return room
+        host = await db.room_participants.find_one({"room_code": room.code, "participant_id": room.host_id})
+        seen = host.get("last_seen_at") if host else None
+        if seen and seen.tzinfo is None:
+            seen = seen.replace(tzinfo=timezone.utc)
+        if seen and seen > now - timedelta(seconds=NET_ACTIVE_S):
+            return room
+    return None
+
+
+async def create_room(nickname_in, name_in, net: Optional[str] = None) -> dict:
     nickname = _text(nickname_in, "nickname", 24)
     # Clients send a name in the user's language; this default only serves callers that send none.
     name = (name_in.strip() if isinstance(name_in, str) else "") or f"{tr_possessive(nickname)} odası"[:48]
@@ -148,7 +198,8 @@ async def create_room(nickname_in, name_in) -> dict:
     for _ in range(20):
         code = "".join(secrets.choice(ALPHABET) for _ in range(6))
         host_id = str(uuid.uuid4())
-        room = Room(code=code, name=name, host_id=host_id, created_at=now, expires_at=now + timedelta(seconds=ROOM_LIFETIME_S))
+        room = Room(code=code, name=name, host_id=host_id, created_at=now, expires_at=now + timedelta(seconds=ROOM_LIFETIME_S),
+                    host_nick=nick_key(nickname), net=net)
         try:
             await db.rooms.insert_one(room.to_mongo())
         except DuplicateKeyError:

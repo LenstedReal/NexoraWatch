@@ -12,6 +12,14 @@ Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sa
   odaya girmeli. Açılmazsa: Ayarlar → Uygulamalar → Nexora Watch → Varsayılan olarak aç → adres işaretli mi. Bağlantı
   Chrome'da açılırsa katılma ekranındaki "Uygulama yüklüyse uygulamada aç" uygulamayı açmalı. Play'den kurulan sürüm için
   Play'in imza parmak izi `ANDROID_APP_SIGNING_SHA256` değişkenine girilmeli (docs/DEPLOY.md).
+- **Tek açık oda (1.8.9):** telefonda uygulamadan oda kur; aynı telefonda sitede (Chrome) aynı rumuzla oda kurmayı dene:
+  "Bu ağda bu rumuzla açık bir oda zaten var" yazmalı (cihazlar bağlı değilken). Cihazları bağladıktan sonra aynı deneme
+  "Zaten açık bir odan var" kutusunu, odanın adı ve koduyla göstermeli; "Odaya git" odaya götürmeli, "Onu kapat, yenisini
+  kur" eski odayı herkes için kapatıp yenisini açmalı. Wi-Fi / mobil veri farkında (ağ farklıyken) bağlı olmayan iki
+  cihaz ayrı kişi sayılır; bu beklenen davranış.
+- **Commit geçmişi (1.8.9 paketi):** paket GitHub'daki commit mesajlarından Claude satırlarını siler (geçmiş yeniden
+  yazılır, zorla gönderilir). Sonraki ilk sunucu güncellemesinde GitHub Actions'taki deploy yeşil olmalı ve kayıtta
+  "gecmis yeniden yazilmis (icerik ayni); kopya yeni gecmise tasindi" satırı görünmeli.
 - **Cihaz bağlama (1.8.8):** telefonda Chrome'da sitede Kod al → "Bu telefondaki uygulamada aç": uygulama açılıp kod dolu
   gelmeli → Bağla; Chrome'a dönünce "Bağlandı" yazmalı, iki tarafta "Birlikte izlediklerin" aynı olmalı. Bilgisayarda
   Kod al → telefonda uygulamada Kod gir de denenmeli. Bağlantıyı kaldır sonrası listeler yine ayrılmalı.
@@ -20,12 +28,12 @@ Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sa
   konumundan oynuyor mu; oda sahibi durdurunca ve sardığında misafir uyuyor mu; misafir videoya dokunursa birkaç saniyede
   odaya dönüyor mu. TikTok 30 Kasım'dan beri beta olarak işaretli (site listelerinde ve odada "Beta"); seçimden sonra da
   yanıt vermiyorsa (not kalıyor, 90 sn sonra hata kutusu) kaldırılması düşünülür.
-- **TikTok uygulamada (1.8.7 APK'sı; sitenin altında "Uygulama 1.8.7" yazmalı):** uygulamanın site listesinde TikTok'a
-  dokununca TikTok'un sitesi uygulamanın içinde açılmamalı, "TikTok videosu ekle" kutusu çıkmalı. "TikTok'u tarayıcıda aç"
+- **TikTok uygulamada (1.8.9 APK'sı; sitenin altında "Uygulama 1.8.9" yazmalı; düğmenin adı 1.8.9'da "TikTok'u aç"):** uygulamanın site listesinde TikTok'a
+  dokununca TikTok'un sitesi uygulamanın içinde açılmamalı, "TikTok videosu ekle" kutusu çıkmalı. "TikTok'u aç"
   TikTok'u Chrome'da açmalı (TikTok uygulamasında değil). Orada bir videoda Paylaş → Bağlantıyı kopyala → Nexora'ya dön →
   odada Video sekmesindeki alana uzun bas → Yapıştır → Ayarla: aynı video oynamalı. TikTok uygulamasından Paylaş →
   (Diğer →) Nexora Watch da denenmeli: video odaya gelmeli, telefon "Odaya eklendi" demeli. Odadaki TikTok
-  oynatıcısında TikTok logosuna / bağlantısına dokununca TikTok uygulaması açılmamalı ("odada kalıyorsun" yazısı).
+  oynatıcısında TikTok logosuna / bağlantısına dokununca TikTok uygulaması açılmamalı ("Video burada, odada oynuyor" yazısı).
 - **Altyazı:** Windows-1254 bir Türkçe .srt (ş, ğ, ı, İ) ile: uygulamada dosya seçicide .srt görünüyor mu, eklenince iki
   telefonda da kendiliğinden açık mı, harfler doğru mu. HLS akışında (ör. Kick kaydı) da aynısı.
 - **Instagram (beta, senkronlu; yeni APK gerekir):** iki telefonda aynı odada, oda sahibi uygulamanın tarayıcısında bir

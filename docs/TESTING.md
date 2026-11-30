@@ -6,6 +6,27 @@
 - `tests/upload_smoke.py <API> tests/sample.mp4` — multipart yükleme, Range 206, bayt eşleşmesi, yetkisiz silme/yükleme 403, kota 413, format 415.
 - Backend smoke (oda/rejoin/host-only/stale seq/WS hello-pong-push/kötü token/oda kalıcılığı) — sonuçlar `test_reports/`.
 
+## 1.8.9 (30 Kasım 2026): tek açık oda, metinler, commit geçmişi
+
+- **Tek açık oda:** `POST /api/rooms` bir kişinin (cihaz + bağlı cihazları) açık odası varsa 409 `room_exists` ve o
+  odanın kodu/adıyla döner; `replace: true` eski odayı herkes için kapatıp yenisini açar. Bağlı olmayan cihazlar için:
+  aynı rumuz + aynı ağ (IP'nin anahtarlı özeti, odayla silinir) ve sahibi son 30 dakikada oradaysa 409
+  `room_exists_here` (kod verilmez). Ana sayfa "Zaten açık bir odan var" kutusu: "Odaya git" / "Onu kapat, yenisini kur".
+- **Metinler:** uygulamada TikTok kutusundaki iç açıklama kaldırıldı (kullanıcıya yalnızca ne yapacağı yazılır);
+  tarayıcı ve TikTok metinleri kısaldı; sitede Kick / Reddit / TikTok hata metinleri sunucu ayrıntısı içermiyor.
+- **Sunucu:** `deploy/server-update.sh` GitHub'daki geçmiş aynı içerikle yeniden yazılınca (commit mesajları
+  temizlendi) kopyayı yeni geçmişe taşır; içerik farklıysa ya da yerel değişiklik çakışırsa eskisi gibi durur.
+- **Politika metinleri:** lenstedreal.github.io sayfaları uygulamadaki metinlerle karşılaştırıldı (Chromium'da çizilen
+  Legal.jsx/LegalEn.jsx ile 6 sayfa × 2 dil): 1.8.8 itibarıyla içerik aynıydı, yalnızca telif ve çocuk güvenliği
+  sayfalarının tarihi farklıydı (13 → 30 Kasım). 1.8.9 ile ağ özeti cümlesi iki yere de eklendi; karşılaştırma 12/12 aynı.
+- **Testler (burada):** uygulama `npm test` 54/54, `tsc` temiz, yardımcılar, algılayıcı, paket, site tarayıcısı ekranı
+  20/20 (yeni: kutuda iç açıklama yok). Web: tek açık oda 17 (yeni), cihaz bağlama 56, `api.js` 9, Instagram 25 + 37,
+  TikTok 40, altyazı 22, kontroller 38, kick 15, dikey 43, 1.8.6 hızlı 5, 1.8.5 51, 1.8.4 38, Drive 6, Reddit 8, sürüm 3.
+  Sunucu 113; oda yardımcıları sahte Mongo ile 15 (yeni); bağlama 35; `server-update.sh` 6 durum (normal ileri sarma,
+  yeniden yazılmış geçmiş: uçta / geride, sunucuda kendi commit'i, çakışan yerel değişiklik, çakışmayan yerel değişiklik).
+  `test_one_open_room_per_person` (gerçek FastAPI + MongoDB) GitHub Actions'ta koşar.
+- **Denenmeyenler:** gerçek telefon; canlı sunucuda geçmişin taşınması (ilk deploy kaydında görülecek).
+
 ## 1.8.8 (30 Kasım 2026): davet bağlantısı uygulamada, uygulama ve sitede aynı "Birlikte izlediklerin"
 
 - **Davet bağlantısı uygulamada:** `app.json`'daki `/room/` (ve yeni `/bagla/`) bağlantı filtresi `autoVerify: true`.

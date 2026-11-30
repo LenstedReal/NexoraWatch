@@ -9,6 +9,8 @@ async def ensure_indexes():
     await db.rooms.create_index("code", unique=True)
     await db.room_playback.create_index("room_code", unique=True)
     await db.room_participants.create_index([("room_code", 1), ("participant_id", 1)], unique=True)
+    await db.room_participants.create_index("device_id", sparse=True)  # 1.8.9: the open room of a person
+    await db.rooms.create_index("net", sparse=True)
     await db.room_messages.create_index([("room_code", 1), ("created_at", 1)])
     await db.room_messages.create_index(
         [("room_code", 1), ("client_id", 1)],

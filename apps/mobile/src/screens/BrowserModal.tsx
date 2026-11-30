@@ -784,7 +784,6 @@ export function BrowserModal({
               {tikTok && (
                 <View style={styles.tk} accessibilityLabel={t("b_tk_title")}>
                   <Text style={styles.tkTitle}>{t("b_tk_title")}</Text>
-                  <Text style={styles.tkText}>{t("b_tk_why")}</Text>
                   {(["b_tk_1", "b_tk_2", "b_tk_3"] as const).map((k, i) => (
                     <View key={k} style={styles.tkStep}>
                       <Text style={styles.tkNum}>{i + 1}</Text>

@@ -33,6 +33,10 @@ class Room(BaseDocument):
     video: Optional[dict[str, Any]] = None
     queue: Optional[list[dict[str, Any]]] = None  # room_queue.py
     public: bool = False  # listed under "Açık odalar" on the home page (host opt-in)
+    # 1.8.9: one open room per person. The creator's nickname (normalised) and a keyed hash of the network it came
+    # from (never the address itself): the same nickname from the same network cannot open a second room meanwhile.
+    host_nick: Optional[str] = None
+    net: Optional[str] = None
 
 
 class RoomPlayback(BaseDocument):
