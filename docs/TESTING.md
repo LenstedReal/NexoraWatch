@@ -6,6 +6,32 @@
 - `tests/upload_smoke.py <API> tests/sample.mp4` — multipart yükleme, Range 206, bayt eşleşmesi, yetkisiz silme/yükleme 403, kota 413, format 415.
 - Backend smoke (oda/rejoin/host-only/stale seq/WS hello-pong-push/kötü token/oda kalıcılığı) — sonuçlar `test_reports/`.
 
+## 1.8.8 (30 Kasım 2026): davet bağlantısı uygulamada, uygulama ve sitede aynı "Birlikte izlediklerin"
+
+- **Davet bağlantısı uygulamada:** `app.json`'daki `/room/` (ve yeni `/bagla/`) bağlantı filtresi `autoVerify: true`.
+  Deploy, web imajından önce `frontend/public/.well-known/assetlinks.json` dosyasını yazar (paket adı + imza
+  sertifikasının SHA-256'sı; keystore secret'ından `keytool -storepass:env` ile, şifre komut satırına ve loga girmez;
+  isteğe bağlı `ANDROID_APP_SIGNING_SHA256` değişkeni Play'in sertifikası için). Caddy `/.well-known/*` altında yalnızca
+  dosya verir (yoksa 404, uygulama sayfası değil). Bağlantı telefonun tarayıcısında açılırsa katılma ekranında
+  "Uygulama yüklüyse uygulamada aç" (`intent://…;package=…`, uygulama yoksa sayfa olduğu gibi kalır).
+- **Bağlı cihazlar:** sunucu `devices.py` (kod al / kodla bağla / bağlantıyı kaldır, kişi başına tek satır liste, unutma
+  ve davet bütün bağlı cihazlarda; ayrıntılar `docs/PUSH.md`). Ana sayfada "Birlikte izlediklerin" artık boşken de
+  görünür ve altında "Cihazlarını bağla" var; `/bagla/KOD` kodu doldurur, onay bir dokunuş. Ayarlar → Verilerimi sil
+  önce cihazın bağlantısını kaldırır. Sunucunun 90 gün sonra sildiği bir cihaz kaydı artık kendiliğinden yeniden
+  kaydolur (önce 403 alıp hep öyle kalıyordu).
+- **Sürüm:** uygulama 1.8.8 (app.json, package.json).
+- **Testler (hepsi burada yeniden koşturuldu):** uygulama `npm test` 54/54 (yeni: açılan bağlantının adresi), `tsc`
+  (strict) temiz, tarayıcı yardımcıları ve algılayıcı geçti, App.tsx paketleniyor, site tarayıcısı ekranı 19/19. Web:
+  cihaz bağlama 56 (yeni: ilk ziyaret, kod gösterme ve süre, diğer cihaz bağlanınca, kod girme, hatalar, `/bagla`,
+  uygulamaya dönünce yenileme, Android'de uygulamada aç, 340 px, İngilizce/Almanca, katılma ekranı), gerçek `api.js`'in
+  cihaz istekleri 9 (yeni), Instagram odası 25, Instagram kontrol 37, TikTok 40, altyazı 22, kontroller 38, kick 15,
+  dikey 43, 1.8.6 hızlı 5, 1.8.5 51, 1.8.4 38, Drive 6, Reddit 8, alt bilgideki sürüm 3. Sunucu 113; bağlama akışı
+  sahte FastAPI/Mongo ile 35 kontrol; `test_device_links` (gerçek FastAPI + MongoDB) GitHub Actions'ta koşar.
+  assetlinks adımı burada üretilen geçici bir keystore ile 5 durumda denendi (secret yok, keystore, keystore + Play
+  değişkeni, yanlış şifre, yalnızca değişken); şifre hiçbir çıktıda yok.
+- **Denenmeyenler:** gerçek telefon (Android'in bağlantıyı doğrulaması, Chrome'un `intent://` ile uygulamayı açması),
+  canlı sunucuda dosyanın yayımlanması. Bkz. BEKLEYENLER.
+
 ## 1.8.7 (30 Kasım 2026): TikTok telefonun tarayıcısında, odadan TikTok'a atılma yok, sürüm görünür
 
 - **Neden:** 1.8.6 APK'sında TikTok'un sitesi uygulamanın içinde açılıyordu; orada bağlantı bile kopyalanamıyordu.

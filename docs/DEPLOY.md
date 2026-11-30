@@ -203,10 +203,25 @@ Secret'lar yoksa imajlar yine derlenir, sunucu adımı uyarı verip atlanır.
 Kurallar: sunucudaki kopya yalnızca ileri sarılır (`git merge --ff-only`); `git reset --hard` ve force push
 kullanılmaz. `.env`, `docker-compose.override.yml` ve veri birimlerine dokunulmaz.
 
+## Android App Links (1.8.8): davet bağlantısı uygulamada açılır
+
+Uygulama `https://nexora.lenstedreal.info/room/…` ve `/bagla/…` bağlantılarını `autoVerify` ile ister. Android bunu
+uygulama kurulurken (ve güncellenirken) siteden `/.well-known/assetlinks.json` dosyasını okuyarak doğrular; dosyada
+paket adı ve uygulamayı imzalayan sertifikanın SHA-256 parmak izi olmalı.
+- Dosyayı deploy iş akışı yazar (web imajından hemen önce): parmak izi `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` secret'larından `keytool` ile okunur. Anahtar ve şifre yazdırılmaz;
+  dosyaya yalnızca herkese açık parmak izi girer (her APK'nın içindeki sertifikada da görünen değer).
+- Google Play'den kurulan uygulamayı Google'ın anahtarı imzalar (Play App Signing). Play'e çıkınca Play Console →
+  Test and release → App integrity → App signing sayfasındaki uygulama imzalama sertifikasının SHA-256 değeri GitHub → Settings →
+  Secrets and variables → Actions → **Variables** → `ANDROID_APP_SIGNING_SHA256` olarak girilir (birden çoksa virgülle).
+- Kontrol: https://nexora.lenstedreal.info/.well-known/assetlinks.json (yoksa 404; o zaman bağlantılar tarayıcıda açılır,
+  başka hiçbir şey etkilenmez). Yeni APK sunucu güncellendikten sonra kurulmalı; önce kurulduysa telefonda Ayarlar →
+  Uygulamalar → Nexora Watch → Varsayılan olarak aç → "Desteklenen bağlantılar" açılıp adres işaretlenebilir.
+
 ## Mobil uygulama mimarisi
 
 Android/iOS uygulaması, web uygulamasının (`frontend/`) kendisini WebView içinde gösterir; ekranlar ve akış
 web ile birebir aynıdır ve web güncellendiğinde uygulama da yeni APK gerekmeden güncellenir. Uygulamaya özel
 parçalar (`apps/mobile/App.tsx`): sitelerde gezip video algılama (`BrowserModal`), yatay ekran, oda açıkken ekranın
-kapanmaması, `/room/KOD` bağlantıları, Android geri tuşu, açılış animasyonu ve bağlantı hatası ekranı.
+kapanmaması, `/room/KOD` ve `/bagla/KOD` bağlantıları, Android geri tuşu, açılış animasyonu ve bağlantı hatası ekranı.
 Web tarafında köprü: `frontend/src/lib/native.js`.

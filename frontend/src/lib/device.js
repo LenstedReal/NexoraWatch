@@ -22,6 +22,11 @@ export function markRegistered() {
   try { localStorage.setItem(KEY, JSON.stringify({ ...getDevice(), reg: true })); } catch {}
 }
 
+/** The server no longer knows this device (deleted after 90 days unused): it registers again on its next request. */
+export function markUnregistered() {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...getDevice(), reg: false })); } catch {}
+}
+
 export const deviceHeaders = () => {
   const d = getDevice();
   return { "X-Nexora-Device": d.id, "X-Nexora-Key": d.key };

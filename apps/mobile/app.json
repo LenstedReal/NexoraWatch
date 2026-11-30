@@ -3,7 +3,7 @@
     "name": "Nexora Watch",
     "slug": "nexora-watch",
     "scheme": "nexora",
-    "version": "1.8.7",
+    "version": "1.8.8",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#09090D",
@@ -35,12 +35,17 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "autoVerify": false,
+          "autoVerify": true,
           "data": [
             {
               "scheme": "https",
               "host": "nexora.lenstedreal.info",
               "pathPrefix": "/room/"
+            },
+            {
+              "scheme": "https",
+              "host": "nexora.lenstedreal.info",
+              "pathPrefix": "/bagla/"
             }
           ],
           "category": [

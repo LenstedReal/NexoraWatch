@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Loader2, MessageCircle, Users, Film, ListVideo } from "lucide-react";
+import { Loader2, MessageCircle, Users, Film, ListVideo, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { errorText, useT } from "@/i18n";
 import { api } from "@/lib/api";
@@ -23,6 +23,7 @@ import { PeopleList, PeopleStrip } from "@/components/room/Participants";
 import { Chat } from "@/components/room/Chat";
 import { ConfirmDialog } from "@/components/room/ConfirmDialog";
 import { setKeepAwake, setOrientation } from "@/lib/native";
+import { androidBrowser, appIntent } from "@/lib/applink";
 
 const Gate = ({ title, children }) => {
   const nav = useNavigate();
@@ -88,6 +89,13 @@ export default function RoomPage() {
           <input value={nick} maxLength={24} onChange={(e) => setNick(e.target.value)} placeholder={t("nickname_ph")} data-testid="invite-nickname-input" />
           <button className="go" data-testid="invite-join-btn">{t("join")}</button>
         </form>
+        {/* 1.8.8: an invite opened in the phone's browser can still go to the installed app (the page stays as it is
+            when the app is not installed: only its #web anchor changes) */}
+        {androidBrowser() && /^[A-Z2-9]{6}$/.test(code) && (
+          <a className="open-app" href={appIntent(`/room/${code}`, `${window.location.origin}/room/${code}#web`)} data-testid="room-open-app">
+            <Smartphone size={15} /> {t("room_open_app")}
+          </a>
+        )}
       </Gate>
     );
   }

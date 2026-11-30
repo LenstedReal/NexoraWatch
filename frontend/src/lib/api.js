@@ -1,4 +1,4 @@
-import { deviceHeaders, getDevice, markRegistered } from "@/lib/device";
+import { deviceHeaders, getDevice, markRegistered, markUnregistered } from "@/lib/device";
 // Empty = same origin (Caddy serves the web app and proxies /api to the backend).
 const BASE = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 
@@ -53,7 +53,17 @@ export function ensureDevice() {
 }
 const withDev = async (method, path, body, timeoutMs) => {
   const ok = await ensureDevice();
-  return req(method, path, body, timeoutMs, ok ? deviceHeaders() : undefined);
+  try {
+    return await req(method, path, body, timeoutMs, ok ? deviceHeaders() : undefined);
+  } catch (e) {
+    // The server deletes a device record unused for 90 days (privacy policy) while this browser still has it: the
+    // device registers again (same id and key) and the request is sent once more. It was refused before doing anything.
+    if (e.code !== "device_unknown") throw e;
+    markUnregistered();
+    devReg = null;
+    if (!(await ensureDevice())) throw e;
+    return req(method, path, body, timeoutMs, deviceHeaders());
+  }
 };
 
 export const absUrl = (u) => (/^https?:\/\//.test(u) ? u : `${BASE}${u}`);
@@ -73,6 +83,11 @@ export const api = {
   pushOff: () => withDev("POST", "/devices/me/push", { token: null }),
   forgetPerson: (id) => withDev("DELETE", `/devices/me/people/${encodeURIComponent(id)}`),
   forgetAll: () => withDev("DELETE", "/devices/me/people"),
+  // 1.8.8: linked devices (the same person's app and website share one people list)
+  linkStatus: () => withDev("GET", "/devices/me/link"),
+  linkCode: () => withDev("POST", "/devices/me/link-code"),
+  linkWith: (code) => withDev("POST", "/devices/me/link", { code }),
+  unlink: (timeoutMs) => withDev("DELETE", "/devices/me/link", undefined, timeoutMs),
   invitePerson: (code, ident, to) => withDev("POST", `/rooms/${code}/invite`, { ...cred(ident), to }),
   publicRooms: () => req("GET", "/rooms/public"),
   setPublic: (code, ident, value) => req("PUT", `/rooms/${code}/public`, { ...cred(ident), public: !!value }),

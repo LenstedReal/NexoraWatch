@@ -65,8 +65,11 @@ export default function Settings() {
     setNotif(on);
     if (!on) toast.error(t("notify_denied"));
   };
-  const wipe = () => {
+  const wipe = async () => {
     if (!window.confirm(t("wipe_confirm"))) return;
+    // 1.8.8: this device leaves its linked devices first (it cannot later: its identity is deleted right below), so the
+    // other devices no longer count it or show the people it watched with. Offline: the data here is deleted anyway.
+    if (getDevice().reg) await api.unlink(5000).catch(() => {});
     clearLocalData();
     setNick("");
     setNotif(false);

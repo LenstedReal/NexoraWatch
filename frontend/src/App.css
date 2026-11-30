@@ -360,3 +360,17 @@ html.in-app .lp-nav-cta,html.in-app [data-testid="cta-store"],html.in-app .lp-so
 .inv-res{font-size:12px;color:var(--warn);text-align:end}.inv-res.ok{color:var(--ok)}
 .inv-allow{display:flex;align-items:center;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:var(--s3)}
 .forget-list{margin-top:10px}.forget-list .inv-row button{font-size:12px;color:var(--mut)}
+/* 1.8.8: linking this device with the person's other devices (home page, under "Birlikte izlediklerin") */
+.dlink{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:12px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:16px;scroll-margin:90px}
+.dlink-h{display:flex;align-items:center;gap:7px;font:600 14px var(--head)}
+.dlink p{margin:0;line-height:1.45}
+.dlink-code{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.dlink-code b{font:700 30px var(--head);letter-spacing:6px;color:var(--cy);user-select:all}
+.dlink-row{display:flex;gap:8px}
+.dlink-row input{padding:11px 13px;font:600 16px var(--head);letter-spacing:3px;text-transform:uppercase;border-radius:12px;min-width:0}
+.dlink-row input::placeholder{text-transform:none;letter-spacing:normal;font-weight:400}
+.dlink-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dlink-acts .btn:disabled,.dlink .set:disabled{opacity:.55}
+.dlink-off{margin-inline-start:auto;font-size:12px}
+.dlink-code a.btn{color:var(--cy);text-decoration:none}
+.open-app{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--cy);text-decoration:none;padding:6px 4px}

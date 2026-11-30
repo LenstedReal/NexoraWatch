@@ -6,6 +6,16 @@ Bir dış nedenle şimdilik yapılamayan işler. Engel kalkınca buradan devam e
 
 Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sayfalarla denendi (`docs/TESTING.md`).
 
+- **Davet bağlantısı uygulamada (1.8.8; önce sunucu güncellenmeli, sonra 1.8.8 APK'sı kurulmalı):**
+  https://nexora.lenstedreal.info/.well-known/assetlinks.json açılınca paket adı ve bir parmak izi görünmeli. WhatsApp'tan
+  gelen `https://nexora.lenstedreal.info/room/KOD` bağlantısına dokununca tarayıcı değil doğrudan uygulama açılmalı ve
+  odaya girmeli. Açılmazsa: Ayarlar → Uygulamalar → Nexora Watch → Varsayılan olarak aç → adres işaretli mi. Bağlantı
+  Chrome'da açılırsa katılma ekranındaki "Uygulama yüklüyse uygulamada aç" uygulamayı açmalı. Play'den kurulan sürüm için
+  Play'in imza parmak izi `ANDROID_APP_SIGNING_SHA256` değişkenine girilmeli (docs/DEPLOY.md).
+- **Cihaz bağlama (1.8.8):** telefonda Chrome'da sitede Kod al → "Bu telefondaki uygulamada aç": uygulama açılıp kod dolu
+  gelmeli → Bağla; Chrome'a dönünce "Bağlandı" yazmalı, iki tarafta "Birlikte izlediklerin" aynı olmalı. Bilgisayarda
+  Kod al → telefonda uygulamada Kod gir de denenmeli. Bağlantıyı kaldır sonrası listeler yine ayrılmalı.
+
 - **TikTok, iki telefon:** misafir TikTok'un çerez kutusunu görüp seçim yapabiliyor mu; seçimden sonra video odanın
   konumundan oynuyor mu; oda sahibi durdurunca ve sardığında misafir uyuyor mu; misafir videoya dokunursa birkaç saniyede
   odaya dönüyor mu. TikTok 30 Kasım'dan beri beta olarak işaretli (site listelerinde ve odada "Beta"); seçimden sonra da

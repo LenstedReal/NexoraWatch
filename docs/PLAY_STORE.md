@@ -116,4 +116,6 @@ Not: IP adresi yalnızca hız sınırı için bellekte tutulur, kaydedilmez.
 GitHub → Actions → **"Android (APK + AAB)"** iş akışı → son başarılı çalıştırma → en alttaki **Artifacts** →
 `nexora-watch-android` (zip). İçinde `nexora-watch-<sürüm>-<versionCode>.aab` (Play'e yüklenen dosya) ve APK var.
 Sürüm kodu her derlemede artar; Play aynı kodu ikinci kez kabul etmez. İmzalama: yükleme anahtarı GitHub
-secret'ından gelir (docs/RELEASE.md); Play App Signing açık olmalı.
+secret'ından gelir (docs/RELEASE.md); Play App Signing açık olmalı. Play App Signing'in sertifika parmak izi
+`ANDROID_APP_SIGNING_SHA256` repo değişkenine girilmeli; girilmezse Play'den kurulan uygulamada davet bağlantıları
+tarayıcıda açılır (docs/DEPLOY.md, Android App Links).

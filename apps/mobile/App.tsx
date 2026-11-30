@@ -20,7 +20,7 @@ import { ServicePlayer, type ServiceSession } from "./src/screens/ServicePlayer"
 import { parseServiceCommand, serviceUrlOk, type ServiceCommand, type ServiceReport } from "./src/core/serviceController";
 import { PickBox, PickWaiters, parsePickResult, roomPath, type PickOutcome } from "./src/core/pick";
 import { cleanUserAgent, facebookVideoUrl, firstUrl, isFacebookShareLink, isShareLink, isTikTokShortLink, shareText, tiktokVideoUrl } from "./src/core/share";
-import { roomLink } from "./src/core/links";
+import { roomLink, webUrlFrom as webUrlIn } from "./src/core/links";
 import { moveToBack } from "./modules/nexora-share/src";
 
 /**
@@ -31,12 +31,8 @@ import { moveToBack } from "./modules/nexora-share/src";
 const WEB_HOST = new URL(WEB_URL).host;
 const VERSION = Constants.expoConfig?.version ?? "";
 
-/** https://<web>/room/ABC234, nexora://room/ABC234 → the web URL to open. */
-export function webUrlFrom(link: string | null): string | null {
-  if (!link) return null;
-  const m = link.match(/room\/([A-Za-z2-9]{6})(?:[/?#]|$)/);
-  return m ? `${WEB_URL}/room/${m[1].toUpperCase()}` : null;
-}
+/** https://<web>/room/ABC234, nexora://room/ABC234, https://<web>/bagla/CODE → the web URL to open (src/core/links.ts). */
+export const webUrlFrom = (link: string | null): string | null => webUrlIn(link, WEB_URL);
 
 // "caps" tells the web app what this version of the app can do, so the web side never has to compare version numbers.
 /** The page fills the whole screen (behind the status and navigation bars); it gets the real insets as CSS variables

@@ -26,6 +26,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/room/:code" element={<RoomPage />} />
+          {/* 1.8.8: a code for linking this device (opened from the other device: the home page, the code filled in) */}
+          <Route path="/bagla/:code" element={<Home />} />
           <Route path="/ayarlar" element={<Settings />} />
           <Route path="/gizlilik" element={<Privacy />} />
           <Route path="/kosullar" element={<Terms />} />

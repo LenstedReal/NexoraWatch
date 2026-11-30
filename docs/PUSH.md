@@ -33,7 +33,24 @@ Messaging (FCM HTTP v1) ile gider. Firebase kurulmadan her şey çalışır; yal
 - `POST /api/rooms/{kod}/invite {participant_id, token, to}` — saatte en çok 10 davet; yalnızca birlikte izlenen kişiye.
   Bildirim: başlık "Nexora Watch", metin "<takma ad> seni odasına çağırıyor", veri `{room, url: nexora://room/KOD}`.
 
-## Henüz yapılmadı / doğrulanmadı
-- Site ve uygulamada "Birlikte izlediklerin" bölümü ve "Bildirimlere izin ver" düğmesi (arayüz) bu turda yazılmadı.
-- Uygulamada izin isteme, anahtarı gönderme ve bildirime dokununca odayı açma kodu yazılmadı (`expo-notifications` bağımlılığı ve eklentisi eklendi).
+## Bağlı cihazlar (1.8.8)
+Aynı kişinin uygulaması ve sitesi (ya da iki telefonu) "Birlikte izlediklerin" listesini ortak görsün diye cihazlar tek
+kullanımlık bir kodla bağlanır. Hesap yok: sunucu yalnızca bağlanan cihaz kayıtlarına aynı `group` değerini yazar.
+- `GET /api/devices/me/link` → `{linked, devices}`.
+- `POST /api/devices/me/link-code` → `{code, expires_in: 600}`: 6 karakter (I, O, 0, 1 yok), 10 dakika geçerli, tek
+  kullanımlık; cihaz başına tek canlı kod (yenisi eskisini siler); cihaz başına saatte en çok 10 kod.
+- `POST /api/devices/me/link {code}` → bu cihaz (ve zaten bağlı olduğu cihazlar) kodu üreten cihazın grubuna katılır;
+  en çok 5 cihaz. Hatalar: `link_code_invalid` (404), `link_self` (400, kendi kodu), `link_full` (409). Deneme sınırı:
+  cihaz başına saatte 10, IP başına saatte 30.
+- `DELETE /api/devices/me/link` → bu cihaz gruptan çıkar; grupta tek cihaz kalırsa onun grubu da silinir.
+- `GET /api/devices/me/people` bağlı cihazların hepsinin birlikte izlediklerini kişi başına tek satır verir (karşı
+  tarafın bağlı cihazları da tek satır); kişinin kendi cihazları listede çıkmaz. "Unut" ve "Hepsini unut" bağlı
+  cihazların hepsinde geçerli. Davet, kişinin bildirim anahtarı olan cihazlarından en son görülenine gider.
+- Arayüz: ana sayfada "Birlikte izlediklerin" altında "Cihazlarını bağla" (Kod al / Kod gir). Kod gösteren cihaz 3
+  saniyede bir ve sayfaya dönülünce durumu sorar. `/bagla/KOD` adresi kodu doldurur, kişi "Bağla" ile onaylar (yalnızca
+  kendi kodu için: başkasının koduyla listeler ortak olur, sayfa bunu yazar). Android'in tarayıcısında "Bu telefondaki
+  uygulamada aç" aynı adresi uygulamada açar (`intent://…;package=com.lenstedreal.nexorawatch`). Ayarlar → Verilerimi
+  sil önce cihazın bağlantısını kaldırır.
+
+## Henüz doğrulanmadı
 - Gerçek FCM gönderimi burada denenemedi (ağ ve Firebase projesi yok); testler sahte gönderici kullanır.

@@ -67,6 +67,52 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 
+      # Android App Links (1.8.8): invite links (https://<domain>/room/CODE) and linking links (/bagla/CODE) open in the
+      # installed app instead of the browser once Android has checked this file against the app's signing certificate.
+      # Only the certificate's public SHA-256 fingerprint goes into the file (that is what the file is for: it is
+      # public, like the certificate inside every APK); the keystore and its password stay in this step and are never
+      # printed. Optional repository variable ANDROID_APP_SIGNING_SHA256: Google Play's app signing certificate
+      # (Play Console -> Test and release -> App integrity), for the app installed from Google Play.
+      # A failure here does not stop the release: the links then simply keep opening in the browser.
+      - name: Android App Links (assetlinks.json)
+        continue-on-error: true
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PLAY_SHA256: ${{ vars.ANDROID_APP_SIGNING_SHA256 }}
+        run: |
+          set -euo pipefail
+          FPS="${PLAY_SHA256:-}"
+          if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ] && [ -n "${KS_ALIAS:-}" ]; then
+            ks="$RUNNER_TEMP/applinks.keystore"
+            printf '%s' "$KS_B64" | base64 -d > "$ks"
+            kt=keytool; [ -x "${JAVA_HOME:-}/bin/keytool" ] && kt="$JAVA_HOME/bin/keytool"
+            # -storepass:env: the password is read from the environment, never put on a command line
+            own=$("$kt" -list -v -keystore "$ks" -storepass:env KS_PASS -alias "$KS_ALIAS" 2>/dev/null \
+                  | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 || true)
+            rm -f "$ks"
+            FPS="$FPS $own"
+          fi
+          export FPS
+          python3 - <<'PY'
+          import json, os, re
+          fps = []
+          for f in os.environ.get("FPS", "").replace(",", " ").split():
+              f = f.strip().upper()
+              if re.fullmatch(r"([0-9A-F]{2}:){31}[0-9A-F]{2}", f) and f not in fps:
+                  fps.append(f)
+          if not fps:
+              print("::warning title=App Links::Imza parmak izi bulunamadi; davet baglantilari tarayicida acilmaya devam eder. / No certificate fingerprint: links keep opening in the browser.")
+              raise SystemExit(0)
+          os.makedirs("frontend/public/.well-known", exist_ok=True)
+          with open("frontend/public/.well-known/assetlinks.json", "w") as fh:
+              json.dump([{"relation": ["delegate_permission/common.handle_all_urls"],
+                          "target": {"namespace": "android_app", "package_name": "com.lenstedreal.nexorawatch",
+                                     "sha256_cert_fingerprints": fps}}], fh, indent=2)
+          print(f"assetlinks.json: {len(fps)} certificate(s)")
+          PY
+
       - name: Build and push the web image
         uses: docker/build-push-action@v6
         with:

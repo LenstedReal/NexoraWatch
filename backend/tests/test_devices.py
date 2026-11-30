@@ -116,3 +116,73 @@ async def _flow():
 
 def test_devices_people_invite():
     asyncio.run(_flow())
+
+
+async def _links():
+    """1.8.8: linked devices share one "watched together" list (devices.py)."""
+    D.push_sender = fake_push
+    for lim in (D.register_limiter, D.invite_limiter, D.link_code_limiter, D.link_try_limiter, D.link_ip_limiter):
+        lim.hits.clear()
+    t = httpx.ASGITransport(app=server.app)
+    async with httpx.AsyncClient(transport=t, base_url="http://t") as c:
+        async def device():
+            d = {"device_id": uuid.uuid4().hex, "secret": uuid.uuid4().hex}
+            assert (await c.post("/api/devices", json=d)).status_code == 200
+            return {"X-Nexora-Device": d["device_id"], "X-Nexora-Key": d["secret"]}, d["device_id"]
+        (app_h, _), (web_h, web_id), (fw_h, _), (fa_h, fa_id) = [await device() for _ in range(4)]
+
+        async def names(h):
+            return [p["nickname"] for p in (await c.get("/api/devices/me/people", headers=h)).json()["people"]]
+
+        # Ayşe's app watched with Fatih's website
+        host = (await c.post("/api/rooms", json={"nickname": "Ayşe"}, headers=app_h)).json()
+        code = host["room"]["code"]
+        guest = (await c.post(f"/api/rooms/{code}/join", json={"nickname": "Fatih"}, headers=fw_h)).json()
+        ids = [host["participant"]["id"], guest["participant"]["id"]]
+        await D.record_room_pairs(code, ids, now=D._now() + timedelta(seconds=D.TOGETHER_S + 1))
+        assert await names(app_h) == ["Fatih"] and await names(web_h) == []
+        assert (await c.get("/api/devices/me/link", headers=web_h)).json() == {"linked": False, "devices": 1}
+        # her website shows a code, her app types it: one list on both
+        r = (await c.post("/api/devices/me/link-code", headers=web_h)).json()
+        lc = r["code"]
+        assert len(lc) == 6 and r["expires_in"] == 600
+        r = await c.post("/api/devices/me/link", json={"code": lc}, headers=web_h)
+        assert r.status_code == 400 and r.json()["code"] == "link_self"
+        r = await c.post("/api/devices/me/link", json={"code": "ZZZZZZ"}, headers=app_h)
+        assert r.status_code == 404 and r.json()["code"] == "link_code_invalid"
+        r = await c.post("/api/devices/me/link", json={"code": lc.lower()}, headers=app_h)
+        assert r.json() == {"ok": True, "linked": True, "devices": 2}
+        assert (await c.post("/api/devices/me/link", json={"code": lc}, headers=fa_h)).status_code == 404  # used once
+        for h in (app_h, web_h):
+            assert await names(h) == ["Fatih"]
+            assert (await c.get("/api/devices/me/link", headers=h)).json() == {"linked": True, "devices": 2}
+        # Fatih links his app (notifications on) with his website: one row, an invite reaches his app
+        await c.post("/api/devices/me/push", json={"token": "fcm-f-app-123456", "platform": "android"}, headers=fa_h)
+        fc = (await c.post("/api/devices/me/link-code", headers=fw_h)).json()["code"]
+        assert (await c.post("/api/devices/me/link", json={"code": fc}, headers=fa_h)).json()["devices"] == 2
+        rows = (await c.get("/api/devices/me/people", headers=web_h)).json()["people"]
+        assert [p["nickname"] for p in rows] == ["Fatih"] and rows[0]["can_invite"] is True
+        assert set(rows[0]) == {"device_id", "nickname", "last", "can_invite"}
+        auth = {"participant_id": host["participant"]["id"], "token": host["token"]}
+        n0 = len(sent)
+        r = await c.post(f"/api/rooms/{code}/invite", json={**auth, "to": rows[0]["device_id"]}, headers=app_h)
+        assert r.json()["sent"] is True and sent[n0][0] == "fcm-f-app-123456"
+        # forgetting him on the website forgets him on the app too
+        await c.delete(f"/api/devices/me/people/{rows[0]['device_id']}", headers=web_h)
+        assert await names(app_h) == [] and await names(fw_h) == ["Ayşe"]
+        # unlinking: each device on its own again
+        assert (await c.delete("/api/devices/me/link", headers=web_h)).json()["linked"] is False
+        assert (await c.get("/api/devices/me/link", headers=app_h)).json() == {"linked": False, "devices": 1}
+        # an expired code; guessing is limited
+        lc2 = (await c.post("/api/devices/me/link-code", headers=web_h)).json()["code"]
+        await db.device_links.update_one({"code": lc2}, {"$set": {"expires": D._now() - timedelta(seconds=1)}})
+        assert (await c.post("/api/devices/me/link", json={"code": lc2}, headers=app_h)).status_code == 404
+        D.link_try_limiter.hits.clear()
+        codes = [(await c.post("/api/devices/me/link", json={"code": "QQQQQQ"}, headers=fw_h)).status_code for _ in range(11)]
+        assert codes == [404] * 10 + [429]
+        assert (await c.post("/api/devices/me/link-code")).status_code == 401
+        assert web_id and fa_id
+
+
+def test_device_links():
+    asyncio.run(_links())

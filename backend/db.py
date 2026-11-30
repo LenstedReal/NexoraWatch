@@ -20,3 +20,6 @@ async def ensure_indexes():
     await db.sync_metrics.create_index([("room_code", 1), ("t", 1)])
     await db.usage.create_index("month", unique=True)
     await db.room_bans.create_index([("room_code", 1), ("participant_id", 1)])
+    # 1.8.8: linked devices (devices.py)
+    await db.devices.create_index("group", sparse=True)
+    await db.device_links.create_index("code", unique=True)

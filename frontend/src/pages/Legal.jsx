@@ -52,6 +52,12 @@ function PrivacyTr() {
           görür ve istediğin an silebilirsin.
         </li>
         <li>
+          <b>Bağlı cihazlar:</b> İstersen kendi cihazlarını (örneğin uygulama ve site) 10 dakika geçerli, tek kullanımlık bir kodla
+          bağlayabilirsin. Sunucu yalnızca bu rastgele cihaz kimliklerinin birbirine bağlı olduğunu not eder ve "Birlikte izlediklerin"
+          listesi bu cihazlarda ortak görünür. Hesap, ad ya da e-posta istenmez. Kullanılan ve süresi dolan kodlar silinir; bağlantıyı
+          istediğin an herhangi bir cihazdan kaldırabilirsin.
+        </li>
+        <li>
           <b>Odaya eklenenler:</b> Sıraya eklenen bağlantılar ve oylar; yüklenen altyazı dosyaları; oda sahibi odayı herkese açarsa oda adı,
           oynayan videonun başlığı ve kişi sayısı ana sayfadaki "Açık odalar" listesinde herkese görünür.
         </li>
@@ -223,7 +229,7 @@ function KvkkTr() {
         <li>İşlem güvenliği: IP adresi, katılımcı kimliği, oda anahtarının özeti, işlem kayıtları.</li>
         <li>Müşteri işlem: oda kayıtları, sohbet mesajları, eklenen video bağlantıları, şikâyet kayıtları.</li>
         <li>Görsel/işitsel kayıt: kullanıcının yüklediği veya içe aktardığı video dosyaları (içeriğe bağlı olarak).</li>
-        <li>Cihaz bilgisi: rastgele cihaz kimliği, bildirimlere izin verildiyse bildirim anahtarı, birlikte izlenen kişilerin rumuzları ve davetler, hata raporları.</li>
+        <li>Cihaz bilgisi: rastgele cihaz kimliği, bağlanan cihazlar, bildirimlere izin verildiyse bildirim anahtarı, birlikte izlenen kişilerin rumuzları ve davetler, hata raporları.</li>
       </ul>
       <h2>2. İşleme amaçları</h2>
       <p>
@@ -325,7 +331,8 @@ function DeleteDataTr() {
           <b>Web:</b> Tarayıcıda nexora.lenstedreal.info için site verilerini temizle.
         </li>
         <li>
-          <b>Ayarlar → Verilerimi sil</b> bu cihazdaki tüm Nexora verilerini tek dokunuşla siler. "Birlikte izlediklerin" listesindeki
+          <b>Ayarlar → Verilerimi sil</b> bu cihazdaki tüm Nexora verilerini tek dokunuşla siler; cihaz başka cihazlarına bağlıysa önce
+          bağlantısı kaldırılır. "Birlikte izlediklerin" listesindeki
           kişileri ana sayfadan tek tek ya da "Hepsini unut" ile silebilirsin; bildirimleri Ayarlar'dan kapatınca bildirim anahtarın sunucudan silinir.
         </li>
       </ul>

@@ -44,6 +44,12 @@ export function PrivacyEn() {
           invitations sent; only the two parties can see these, and you can delete them at any time.
         </li>
         <li>
+          <b>Linked devices:</b> if you want, you can link your own devices (for example the app and the website) with a one-time code
+          that is valid for 10 minutes. The server only notes that these random device IDs are linked, and the "People you watched with"
+          list is shared between them. No account, name or e-mail is asked for. Used and expired codes are deleted; you can unlink on any
+          of the devices at any time.
+        </li>
+        <li>
           <b>Things added to a room:</b> links added to the queue and votes; uploaded subtitle files; if the host makes the room public, the
           room name, the title of the video playing and the number of people are visible to everyone in the "Open rooms" list on the home
           page.
@@ -226,8 +232,8 @@ export function KvkkEn() {
         <li>Customer transactions: room records, chat messages, added video links, report records.</li>
         <li>Visual/audio recordings: video files uploaded or imported by the user (depending on the content).</li>
         <li>
-          Device information: random device ID, notification token if notifications are allowed, nicknames of people watched with and
-          invitations, error reports.
+          Device information: random device ID, linked devices, notification token if notifications are allowed, nicknames of people
+          watched with and invitations, error reports.
         </li>
       </ul>
       <h2>2. Purposes of processing</h2>
@@ -329,9 +335,9 @@ export function DeleteDataEn() {
           <b>Web:</b> Clear the site data for nexora.lenstedreal.info in your browser.
         </li>
         <li>
-          <b>Settings → Delete my data</b> deletes all Nexora data on this device with a single tap. You can remove people from the "People you
-          watched with" list on the home page one by one or with "Forget all"; turning off notifications in Settings deletes your notification
-          token from the server.
+          <b>Settings → Delete my data</b> deletes all Nexora data on this device with a single tap; a linked device is unlinked first. You can
+          remove people from the "People you watched with" list on the home page one by one or with "Forget all"; turning off notifications
+          in Settings deletes your notification token from the server.
         </li>
       </ul>
       <h2>Requesting immediate deletion of data on the server</h2>

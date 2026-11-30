@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roomLink } from "./links.ts";
+import { roomLink, webUrlFrom } from "./links.ts";
 
 const OWN = "nexora.lenstedreal.info";
 
@@ -24,4 +24,22 @@ test("everything else opens outside; what is not an address is not followed", ()
     assert.equal(roomLink(u, OWN), "outside", u);
   assert.equal(roomLink("not a url", OWN), null);
   assert.equal(roomLink("", OWN), null);
+});
+
+const WEB = "https://nexora.lenstedreal.info";
+
+test("an opened link leads to its room, or to linking this device (1.8.8)", () => {
+  assert.equal(webUrlFrom("https://nexora.lenstedreal.info/room/abc234", WEB), `${WEB}/room/ABC234`);
+  assert.equal(webUrlFrom("https://nexora.lenstedreal.info/room/ABC234?x=1", WEB), `${WEB}/room/ABC234`);
+  assert.equal(webUrlFrom("nexora://room/ABC234", WEB), `${WEB}/room/ABC234`);
+  assert.equal(webUrlFrom("https://nexora.lenstedreal.info/bagla/qrs789", WEB), `${WEB}/bagla/QRS789`);
+  assert.equal(webUrlFrom("https://nexora.lenstedreal.info/bagla/QRS789#x", WEB), `${WEB}/bagla/QRS789`);
+  assert.equal(webUrlFrom("nexora://bagla/QRS789", WEB), `${WEB}/bagla/QRS789`);
+});
+
+test("anything else opens the home page", () => {
+  for (const u of [null, undefined, "", "https://nexora.lenstedreal.info/", "https://nexora.lenstedreal.info/room/ABC",
+    "https://nexora.lenstedreal.info/bagla/QRS7890", "https://nexora.lenstedreal.info/bagla/", "https://nexora.lenstedreal.info/xbagla/QRS789",
+    "https://nexora.lenstedreal.info/room/ABC2345"])
+    assert.equal(webUrlFrom(u, WEB), null, String(u));
 });
