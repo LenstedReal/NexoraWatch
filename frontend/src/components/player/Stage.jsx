@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, TriangleAlert, Volume2, VolumeX, Hand, Pause, Play, Plus, Maximize, Minimize, Info } from "lucide-react";
 import { useI18n, useT } from "@/i18n";
 import { inApp, setOrientation } from "@/lib/native";
+import { isWelcome } from "@/lib/roomVideo";
 import { HtmlPlayer } from "./HtmlPlayer";
 import { YouTubePlayer } from "./YouTubePlayer";
 import { VimeoPlayer } from "./VimeoPlayer"; // sources worker: official-player kinds
@@ -150,7 +151,13 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
   );
   const warnBox = warning && <div className="stage-warn" data-testid="source-warning"><TriangleAlert size={13} /> <span>{warning}</span></div>;
   const askBox = tkAsk && video?.kind === "tiktok" && !fatal && <div className="stage-note" role="status" data-testid="tiktok-consent-note"><Info size={13} /> <span>{t("pl_tiktok_consent")}</span></div>;
-  const chip = showPaused && <div className="stage-chip" data-testid="paused-chip"><Pause size={12} /> <span className="lbl">{sync.pausedBy ? t("pl_paused_by", { name: sync.pausedBy }) : t("host_paused")}</span></div>;
+  // The welcome video (1.9.0) waits for the host: until someone pauses it, the chip says it starts for everyone.
+  const welcome = isWelcome(video);
+  const chip = showPaused && <div className="stage-chip" data-testid="paused-chip"><Pause size={12} /> <span className="lbl">{welcome && !sync.pausedBy ? t("welcome_wait") : sync.pausedBy ? t("pl_paused_by", { name: sync.pausedBy }) : t("host_paused")}</span></div>;
+  // ...and the host can put their own video in its place right from the stage.
+  const welcomeAdd = welcome && isHost && onAddVideo && (
+    <button className="stage-add" onClick={onAddVideo} data-testid="stage-welcome-add-btn"><Plus size={15} /> <span className="lbl">{t("add_video")}</span></button>
+  );
   const gestureBtn = gesture && <button className="gesture" onClick={sync.resolveGesture} data-testid="tap-to-sync-btn" aria-label={t("tap_sync")}><Hand size={18} /> <span className="lbl">{t("tap_sync")}</span></button>;
   const soundBtn = sound && <button className="sound" onClick={() => sync.setMuted(false)} data-testid="tap-for-sound-btn" aria-label={t("tap_sound")}><VolumeX size={16} /> <span className="lbl">{t("tap_sound")}</span></button>;
 
@@ -170,6 +177,7 @@ export const Stage = ({ video, playback, isHost, ident, playerRef, sync, onAddVi
             {video.title && video.kind !== "service" && !SOCIAL_KINDS.has(video.kind) && <div className="stage-title" data-testid="stage-title" title={video.title}>{video.title}</div>}
             {sync.stats.buffering && !fatal && <span className="ring" data-testid="buffering-indicator" />}
             {chip}
+            {welcomeAdd}
             {gestureBtn}
             {soundBtn}
             {/* Kick's embed has no control of its own for the room: the room owner starts and stops it for everyone here. */}

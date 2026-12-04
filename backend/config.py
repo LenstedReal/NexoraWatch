@@ -22,6 +22,14 @@ if not MEDIA_SIGNING_SECRET:
     log.warning("MEDIA_SIGNING_SECRET is not set; using a random per-process secret (set it in production)")
 
 ROOM_LIFETIME_S = int(os.environ.get("ROOM_LIFETIME_HOURS", "24")) * 3600
+# 1.9.0: the room's video while nobody has chosen one ("Bu oda bir video bekliyor"): Nexora Watch's own YouTube video.
+# It waits paused until the host starts it, then plays in sync for everyone like any video; the first video anyone
+# chooses replaces it (and it comes back if the room's video is cleared). Empty: rooms start without a video.
+# The server's .env is not passed to the backend for this (docker-compose.yml), so the address lives here; the
+# environment variable only overrides it for tests ("" turns the welcome video off).
+WELCOME_VIDEO_YOUTUBE = "https://www.youtube.com/watch?v=jCga-KdHZOc"  # public or unlisted, embedding allowed
+DEFAULT_ROOM_VIDEO_URL = (os.environ.get("DEFAULT_ROOM_VIDEO_URL", WELCOME_VIDEO_YOUTUBE) or "").strip()
+DEFAULT_ROOM_VIDEO_TITLE = (os.environ.get("DEFAULT_ROOM_VIDEO_TITLE", "") or "").strip() or "Nexora Watch"
 ROOM_PURGE_GRACE_S = int(os.environ.get("ROOM_PURGE_GRACE_HOURS", "24")) * 3600
 # When the host has been disconnected this long, the longest-present online participant becomes the host. Two minutes:
 # a host who switches to another app for a moment (to copy a link) comes back still owning the room.

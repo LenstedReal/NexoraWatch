@@ -380,4 +380,6 @@ html.in-app .lp-nav-cta,html.in-app [data-testid="cta-store"],html.in-app .lp-so
 .exists small{font-size:12px;color:var(--mut)}
 .exists-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .btn.danger{color:var(--err);border-color:#ff4d6d66}
+/* 1.9.0: the host's video panel while the room shows the welcome video */
+.src-welcome{margin:2px 0 8px;font-size:12.5px;line-height:1.45;color:var(--mut)}
 .open-app{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--cy);text-decoration:none;padding:6px 4px}

@@ -591,9 +591,12 @@ async def _expire_media(m: Media, reason: str):
     await audit("media_expire", "system", m.media_id, m.room_code, {"reason": reason})
     room = await db.rooms.find_one({"code": m.room_code})
     if room and (room.get("video") or {}).get("media_id") == m.media_id:
-        await db.rooms.update_one({"code": m.room_code}, {"$set": {"video": None}, "$inc": {"version": 1}})
-        await db.room_playback.update_one({"room_code": m.room_code}, {"$set": {"media_id": None, "position": 0.0, "is_playing": False, "rate": 1.0,
-                                                                                 "updated_at": R.now_ms()}, "$inc": {"revision": 1}})
+        # 1.9.0: as when the host clears the video, the room waits again with the welcome video (none if not configured)
+        welcome = R.welcome_video()
+        await db.rooms.update_one({"code": m.room_code}, {"$set": {"video": welcome}, "$inc": {"version": 1}})
+        await db.room_playback.update_one({"room_code": m.room_code}, {"$set": {"media_id": (welcome or {}).get("media_id"), "position": 0.0,
+                                                                                 "is_playing": False, "rate": 1.0, "updated_at": R.now_ms()},
+                                                                        "$inc": {"revision": 1}})
         if room.get("status") == "active":
             try:
                 view = await R.room_view(await R.get_room(m.room_code))

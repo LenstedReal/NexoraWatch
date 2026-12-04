@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DB_NAME", "nexora_test_devices_" + uuid.uuid4().hex[:6])
 httpx = pytest.importorskip("httpx")
 import devices as D  # noqa: E402
+import rooms as R  # noqa: E402
 import server  # noqa: E402
 from db import db  # noqa: E402
 
@@ -23,8 +24,20 @@ async def fake_push(token, title, body, data):
     return True, None
 
 
+# One event loop for every test in this file. The database client (Motor) binds to the loop it is first used in;
+# asyncio.run() closes its loop when it returns, so a second asyncio.run() met a client tied to a closed loop
+# ("RuntimeError: Event loop is closed": the 1.8.8 / 1.8.9 CI failure of test_device_links).
+_LOOP = asyncio.new_event_loop()
+
+
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro) if False else asyncio.run(coro)
+    return _LOOP.run_until_complete(coro)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _close_loop():
+    yield
+    _LOOP.close()
 
 
 async def _flow():
@@ -115,7 +128,7 @@ async def _flow():
 
 
 def test_devices_people_invite():
-    asyncio.run(_flow())
+    run(_flow())
 
 
 async def _links():
@@ -185,7 +198,7 @@ async def _links():
 
 
 def test_device_links():
-    asyncio.run(_links())
+    run(_links())
 
 
 async def _one_room():
@@ -240,4 +253,113 @@ async def _one_room():
 
 
 def test_one_open_room_per_person():
-    asyncio.run(_one_room())
+    run(_one_room())
+
+
+async def _welcome():
+    """1.9.0: a room nobody has chosen a video for starts with the welcome video (DEFAULT_ROOM_VIDEO_URL): paused until
+    the host starts it, then synced like any video; a chosen video replaces it; clearing brings it back."""
+    old = R.DEFAULT_ROOM_VIDEO_URL
+    R.DEFAULT_ROOM_VIDEO_URL = "https://www.youtube.com/watch?v=AbCdEfGhIjK"
+    try:
+        t = httpx.ASGITransport(app=server.app)
+        async with httpx.AsyncClient(transport=t, base_url="http://t") as c:
+            h = (await c.post("/api/rooms", json={"nickname": "Nur"})).json()
+            code, v, pb = h["room"]["code"], h["room"]["video"], h["room"]["playback"]
+            cred = {"participant_id": h["participant"]["id"], "token": h["token"]}
+            assert v["default"] is True and v["kind"] == "youtube" and v["video_id"] == "AbCdEfGhIjK"
+            assert v["title"] == "Nexora Watch" and v["capabilities"]["sync"] is True
+            assert v["url"] == "https://www.youtube.com/watch?v=AbCdEfGhIjK"
+            assert pb["playing"] is False and pb["position"] == 0 and pb["media_id"] == v["media_id"]  # waits for a press
+            # the host starts it: the room plays it like any video
+            r = await c.put(f"/api/rooms/{code}/playback", json={**cred, "playing": True, "position": 0, "media_id": v["media_id"]})
+            assert r.status_code == 200 and r.json()["applied"] and r.json()["playing"] is True
+            # a guest cannot start it for the room (the host controls playback, as with every video)
+            g = (await c.post(f"/api/rooms/{code}/join", json={"nickname": "Can"})).json()
+            r = await c.put(f"/api/rooms/{code}/playback", json={"participant_id": g["participant"]["id"], "token": g["token"],
+                                                                 "playing": False, "position": 1, "media_id": v["media_id"]})
+            assert r.status_code == 403
+            # listed publicly without a title (it is not a video someone chose)
+            assert (await c.put(f"/api/rooms/{code}/public", json={**cred, "public": True})).status_code == 200
+            listed = [x for x in (await c.get("/api/rooms/public")).json()["rooms"] if x["code"] == code]
+            assert listed and listed[0]["video_title"] is None
+            # a chosen video replaces it, paused at its start
+            r = await c.put(f"/api/rooms/{code}/video", json={**cred, "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "title": "Seçilen"})
+            assert r.status_code == 200, r.text
+            nv, npb = r.json()["video"], r.json()["playback"]
+            assert nv["video_id"] == "dQw4w9WgXcQ" and not nv.get("default") and npb["playing"] is False and npb["media_id"] == nv["media_id"]
+            listed = [x for x in (await c.get("/api/rooms/public")).json()["rooms"] if x["code"] == code]
+            assert listed[0]["video_title"] == nv["title"]
+            # cleared: the room waits again, with the welcome video (a new media id, paused)
+            r = await c.put(f"/api/rooms/{code}/video", json={**cred, "url": "", "clear": True})
+            w, wpb = r.json()["video"], r.json()["playback"]
+            assert w["default"] is True and w["media_id"] not in (v["media_id"], nv["media_id"])
+            assert wpb["playing"] is False and wpb["position"] == 0 and wpb["media_id"] == w["media_id"]
+        # a share link from the YouTube app: the room gets the plain watch address, not the link's tracking part
+        R.DEFAULT_ROOM_VIDEO_URL = "https://youtu.be/AbCdEfGhIjK?si=PaylasimIzi"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://t") as c:
+            sv = (await c.post("/api/rooms", json={"nickname": "Nur1"})).json()["room"]["video"]
+            assert sv["default"] is True and sv["video_id"] == "AbCdEfGhIjK"
+            assert sv["url"] == "https://www.youtube.com/watch?v=AbCdEfGhIjK" and "si=" not in str(sv)
+        # not configured: rooms start without a video (as before 1.9.0)
+        R.DEFAULT_ROOM_VIDEO_URL = ""
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://t") as c:
+            r = (await c.post("/api/rooms", json={"nickname": "Nur2"})).json()
+            assert r["room"]["video"] is None and r["room"]["playback"]["media_id"] is None
+        # a wrong address (not YouTube) is ignored, never breaks room creation
+        R.DEFAULT_ROOM_VIDEO_URL = "https://example.com/video.mp4"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://t") as c:
+            r = await c.post("/api/rooms", json={"nickname": "Nur3"})
+            assert r.status_code == 200 and r.json()["room"]["video"] is None
+    finally:
+        R.DEFAULT_ROOM_VIDEO_URL = old
+
+
+def test_welcome_video():
+    run(_welcome())
+
+
+async def _expired_upload():
+    """1.9.0: a stored video that expires while it is the room's video gives way to the welcome video, as when the host
+    clears the video (paused at the start); without a welcome video the room is left without a video, as before."""
+    import storage as S
+    from models import Media
+    old = R.DEFAULT_ROOM_VIDEO_URL
+    try:
+        for url in ("https://www.youtube.com/watch?v=AbCdEfGhIjK", ""):
+            R.DEFAULT_ROOM_VIDEO_URL = url
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://t") as c:
+                code = (await c.post("/api/rooms", json={"nickname": "Ece" + uuid.uuid4().hex[:4]})).json()["room"]["code"]
+            mid = str(uuid.uuid4())
+            await db.rooms.update_one({"code": code}, {"$set": {"video": {"kind": "upload", "media_id": mid, "title": "dosya"}}})
+            await db.room_playback.update_one({"room_code": code}, {"$set": {"media_id": mid, "is_playing": True, "position": 42.0}})
+            m = Media(media_id=mid, room_code=code, owner_id="x", filename="dosya.webm", size=1, mime="video/webm",
+                      object_key=f"test-expire/{mid}.webm", driver="local", status="completed", part_size=1, part_count=1,
+                      created_at=R.utcnow())
+            await S._expire_media(m, "retention")
+            room, pb = await R.get_room(code), await R.get_playback(code)
+            if url:
+                assert room.video["default"] is True and room.video["video_id"] == "AbCdEfGhIjK"
+                assert pb.media_id == room.video["media_id"] != mid
+            else:
+                assert room.video is None and pb.media_id is None
+            assert pb.is_playing is False and pb.position == 0
+    finally:
+        R.DEFAULT_ROOM_VIDEO_URL = old
+
+
+def test_expired_upload_brings_back_the_welcome_video():
+    run(_expired_upload())
+
+
+def test_welcome_video_address():
+    """1.9.0: the welcome video's address in config.py is a plain YouTube watch address (no share-link tracking part,
+    nothing else after the id), so every room gets exactly this video."""
+    import config
+    from resolver import _youtube
+    url = config.WELCOME_VIDEO_YOUTUBE
+    if not url:
+        pytest.skip("karşılama videosu kapalı")
+    v = _youtube(url)
+    assert v and len(v["video_id"]) == 11, url
+    assert url == f"https://www.youtube.com/watch?v={v['video_id']}", url

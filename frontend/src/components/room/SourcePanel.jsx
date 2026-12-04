@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { chosenVideo, isWelcome } from "@/lib/roomVideo";
 import { Link2, Upload, Loader2, Film, PlayCircle, Globe } from "lucide-react";
 import { errorText, useT } from "@/i18n";
 import { api } from "@/lib/api";
@@ -11,6 +12,7 @@ import { inApp } from "@/lib/native";
 // Whatever must survive closing the tab (upload, Drive import, a pick in the app's site browser) therefore comes from
 // the room: `upload`, `drive` and `pick`.
 export const SourcePanel = ({ code, ident, video, upload, drive, pick, onRoom }) => {
+  const chosen = chosenVideo(video); // 1.9.0: the welcome video counts as no video here
   const t = useT();
   const [tab, setTab] = useState("link");
   const [url, setUrl] = useState("");
@@ -34,7 +36,7 @@ export const SourcePanel = ({ code, ident, video, upload, drive, pick, onRoom })
       await drive.start(link);
       return { drive: true };
     }
-    const out = await addToRoom({ code, ident, isHost: true, hasVideo: !!video || Date.now() - started.current < 15000, url: link });
+    const out = await addToRoom({ code, ident, isHost: true, hasVideo: !!chosen || Date.now() - started.current < 15000, url: link });
     if (out.room) {
       started.current = Date.now();
       onRoom(out.room);
@@ -77,10 +79,11 @@ export const SourcePanel = ({ code, ident, video, upload, drive, pick, onRoom })
   return (
     <section className="src-card" data-testid="source-panel">
       <div className="src-head">
-        {video ? <PlayCircle size={16} className="ok-c" /> : <Film size={16} />}
-        <b data-testid="source-title">{video ? video.title || video.url : t("add_video")}</b>
-        {video && <span className="np">{t("now_playing")}</span>}
+        {chosen ? <PlayCircle size={16} className="ok-c" /> : <Film size={16} />}
+        <b data-testid="source-title">{chosen ? chosen.title || chosen.url : t("add_video")}</b>
+        {chosen && <span className="np">{t("now_playing")}</span>}
       </div>
+      {isWelcome(video) && <p className="src-welcome" data-testid="source-welcome">{t("welcome_note")}</p>}
       <div className="seg">
         <button className={tab === "link" ? "on" : ""} onClick={() => setTab("link")} data-testid="source-tab-link"><Link2 size={14} /> {t("share_link")}</button>
         <button className={tab === "upload" ? "on" : ""} onClick={() => setTab("upload")} data-testid="source-tab-upload"><Upload size={14} /> {t("upload_video")}</button>

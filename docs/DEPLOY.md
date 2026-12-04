@@ -58,6 +58,9 @@ PERSONAL_DOMAIN=me.lenstedreal.info
 ```
 Diğer ayarlar için kök dizindeki `.env.example` dosyasına bak.
 
+Karşılama videosunun adresi `.env`'de değil, `backend/config.py` içindeki `WELCOME_VIDEO_YOUTUBE` satırındadır
+(docker-compose bu ayarı sunucunun `.env` dosyasından geçirmez); değişikliği her sürüm gibi GitHub'a gönderilir.
+
 `APK_DOMAIN` yazılmazsa `apk.lenstedreal.info` kullanılır; `.env` dosyasına eklemek gerekmez. İndirme sayfasında
 sayılacak uygulamalar için `TRACK_APPS` (varsayılan `velvet,zeppelin`) yalnızca yeni bir uygulama eklenince yazılır.
 

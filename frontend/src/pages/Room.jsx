@@ -24,6 +24,7 @@ import { Chat } from "@/components/room/Chat";
 import { ConfirmDialog } from "@/components/room/ConfirmDialog";
 import { setKeepAwake, setOrientation } from "@/lib/native";
 import { androidBrowser, appIntent } from "@/lib/applink";
+import { chosenVideo } from "@/lib/roomVideo";
 
 const Gate = ({ title, children }) => {
   const nav = useNavigate();
@@ -123,7 +124,8 @@ function RoomView({ code, ident, initialRoom, onIdentLost }) {
   const sync = usePlaybackSync({ room, isHost, conn, playerRef, ident });
   useQueueAutoNext({ code, ident, isHost, room, playerRef, onRoom: conn.setRoom }); // feat worker
   const upload = useUpload({ code, ident });
-  const pick = useNativePick({ code, ident, isHost, hasVideo: !!room.video, onRoom: conn.setRoom });
+  // The welcome video (1.9.0) is no chosen video: the first video picked replaces it instead of waiting in the queue.
+  const pick = useNativePick({ code, ident, isHost, hasVideo: !!chosenVideo(room.video), onRoom: conn.setRoom });
   useBackgroundNotify({ t, room, messages: conn.messages, me: ident.participant_id }); // rooms worker
   const msgCount = conn.messages.length;
   const tabRef = useRef(tab);

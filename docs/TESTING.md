@@ -6,6 +6,53 @@
 - `tests/upload_smoke.py <API> tests/sample.mp4` — multipart yükleme, Range 206, bayt eşleşmesi, yetkisiz silme/yükleme 403, kota 413, format 415.
 - Backend smoke (oda/rejoin/host-only/stale seq/WS hello-pong-push/kötü token/oda kalıcılığı) — sonuçlar `test_reports/`.
 
+## 1.9.0 (2–4 Aralık 2026): karşılama videosu
+
+- **Video:** `backend/config.py` → `WELCOME_VIDEO_YOUTUBE = "https://www.youtube.com/watch?v=jCga-KdHZOc"` (paylaşım
+  bağlantısının `?si=` kısmı alınmadı). `DEFAULT_ROOM_VIDEO_URL` ortam değişkeni yalnızca testlerde onun yerine geçer
+  (boş: kapalı); sunucunun `.env` dosyası bu ayarı arka uca geçirmez.
+- **Sunucu:** yeni oda bu videoyla, duraklatılmış ve başında açılır (`video.default = true`, kendi `media_id`'siyle).
+  Oynatma her videodaki gibi oda sahibinde; seçilen video yerini alır; temizlenince geri gelir; herkese açık listede
+  başlık olarak görünmez. Odaya her zaman düz izleme adresi yazılır (`watch?v=KİMLİK`): paylaşım bağlantısı verilse de
+  `si=` odaya geçmez. Adres YouTube değilse yok sayılır, oda yine açılır.
+- **Site / uygulama:** misafirde "Oda sahibi başlatınca herkeste birlikte oynar"; oda sahibinde resmin altında
+  "Video ekle"; video panelinde "Video ekle" başlığı ve karşılama satırı. Karşılama videosu "seçilmiş video" sayılmaz:
+  uygulamadan ya da video panelinden gelen ilk seçim doğrudan oynar (sıraya girmez), "oda sahibi videoyu değiştirdi"
+  bildirimi gitmez. Karşılama videosu bitince sırada video varsa sıradaki başlar. Odada oynayan yüklenmiş bir dosyanın
+  süresi dolunca da (saklama süresi) oda videosuz kalmaz, karşılama videosu geri gelir.
+- **Testler:** web karşılama videosu 19 (YouTube'un IFrame API'si yerine kayıt tutan bir taklit: video kendiliğinden
+  başlatılmıyor, misafir / sahip görünümü, yan duran telefon, panel, uygulamadan seçim); diğer 15 web takımı da yeniden
+  koştu, toplam 423 kontrolün hepsi geçti. Uygulama: 54 birim testi, tip denetimi, arayüz 20, API istemcisi geçti.
+  Sunucu: `test_welcome_video` (oda açılışı, oynatma, misafirin başlatamaması, herkese açık liste, seçilen video,
+  temizleme, paylaşım bağlantısı, adres yok / yanlış), `test_expired_upload_brings_back_the_welcome_video` (eski
+  kodda kırılıyor, yenisinde geçiyor) ve `test_welcome_video_address` (`config.py`'deki adres düz bir YouTube izleme
+  adresi). Yerel tam sunucu koşusu GitHub'daki gibi (ortam değişkeni yok, yani gerçek karşılama videosu
+  açık): 168 testin 157'si geçti; 5'i internet ister, 6'sı burada atlanır (4 WebSocket, 1 yönetici anahtarı, 1 kapalı
+  abonelik özelliği), bunlar GitHub'da koşar. O 11 testin kodu okundu: hiçbiri videosuz oda varsaymıyor (mp4 testi
+  videoyu değiştiriyor, WebSocket testleri videoya bakmıyor). Karşılama videosu kapalıyken de sonuç aynı. Yerel
+  sunucuda açılan bir odanın videosu `jCga-KdHZOc`, duraklatılmış, 0. saniyede.
+- **Denenemeyen:** YouTube bu oturumdan açılamadığı için videonun sitede gerçekten oynadığı (yerleştirme izni) ve iki
+  telefonda eşitli oynatma; `docs/BEKLEYENLER.md`.
+
+## 1.8.9 düzeltmesi (1 Aralık 2026): GitHub'daki sunucu testleri
+
+- **CI'daki hata:** `test_device_links` "Event loop is closed" ile düştü. Uygulama hatası değil, test düzeni hatası:
+  `tests/test_devices.py` her testte `asyncio.run` ile yeni bir olay döngüsü açıp kapatıyordu; veritabanı istemcisi
+  (Motor) ilk kullanıldığı döngüye bağlı kaldığı için ikinci test (ve 1.8.9'da üçüncüsü) kapanmış döngüye çarptı.
+  Düzeltme: dosyadaki bütün testler tek, açık kalan bir döngüde.
+- **1.8.9 kuralıyla çakışan test:** kuyruk testlerinin `_fresh_room()` yardımcısı aynı rumuzla (`TEST_q_host`) ikinci
+  odayı açıyordu; "aynı ağdan aynı rumuzla tek açık oda" kuralı bunu doğru olarak reddeder. Artık her odanın rumuzu ayrı.
+- **Yerel tam sunucu testi (yeni):** sunucu gerçek uvicorn + Starlette ile ayağa kaldırılıp bütün `backend/tests` HTTP
+  üzerinden koşturuldu (FastAPI ve MongoDB burada kurulamadığı için FastAPI'nin yerine Starlette üstünde ince bir
+  yönlendirici, MongoDB'nin yerine bellek içi bir veritabanı; bu veritabanı Motor gibi ilk olay döngüsüne bağlanır ve
+  benzersiz indeksleri uygular). Eski `test_devices.py` burada da CI'daki hatayı aynen verdi; düzeltilmişi 3/3 geçti.
+  Toplam 165 sunucu testi: 154 geçti, 5'i internet ister (MP4 indirme ve ona bağlı 3 oynatma testi, Kick), 6'sı
+  WebSocket istemcisi ya da yönetici anahtarı ister; bu 11'i GitHub Actions'ta koşar (1.8.8 koşusunda geçmişlerdi).
+- **Diğer testler yeniden:** uygulama 54/54, `tsc` temiz, yardımcılar, algılayıcı, paket, site tarayıcısı ekranı 20/20;
+  web 17 grup (tek açık oda 17, cihaz bağlama 56, Instagram 25 + 37, TikTok 40, altyazı 22, kontroller 38, kick 15,
+  dikey 43, 1.8.6 5, 1.8.5 51, 1.8.4 38, Drive 6, Reddit 8, sürüm 3), `api.js` 9; github.io politika metinleri
+  uygulamadakilerle 12/12 aynı.
+
 ## 1.8.9 (30 Kasım 2026): tek açık oda, metinler, commit geçmişi
 
 - **Tek açık oda:** `POST /api/rooms` bir kişinin (cihaz + bağlı cihazları) açık odası varsa 409 `room_exists` ve o

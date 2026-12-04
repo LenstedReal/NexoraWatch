@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { chosenVideo } from "@/lib/roomVideo";
 import { notify } from "@/lib/notify";
 
 // Background notifications for a room: new chat message, the host changed the video, someone joined. notify() itself
@@ -19,7 +20,9 @@ export function useBackgroundNotify({ t, room, messages, me }) {
       }
     }
   }, [messages, me, room.name, room.code, t]);
-  const vkey = room.video ? `${room.video.kind || ""}|${room.video.url || room.video.id || ""}` : "";
+  // The welcome video (1.9.0) is no news: only a video someone chose is announced.
+  const chosen = chosenVideo(room.video);
+  const vkey = chosen ? `${chosen.kind || ""}|${chosen.url || chosen.id || ""}` : "";
   useEffect(() => {
     if (video.current !== undefined && vkey && vkey !== video.current && room.host_id !== me) {
       notify(t("notif_video"), room.video?.title || room.name, `nx-video-${room.code}`);

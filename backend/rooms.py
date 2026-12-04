@@ -10,7 +10,7 @@ from typing import Optional
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from config import MEDIA_SIGNING_SECRET, ROOM_LIFETIME_S
+from config import DEFAULT_ROOM_VIDEO_TITLE, DEFAULT_ROOM_VIDEO_URL, MEDIA_SIGNING_SECRET, ROOM_LIFETIME_S
 from db import db
 from models import Room, RoomMessage, RoomParticipant, RoomPlayback
 from security import ApiError, hash_token, new_token
@@ -189,6 +189,20 @@ async def open_room_here(nickname, net: str) -> Optional[Room]:
     return None
 
 
+def welcome_video() -> Optional[dict]:
+    """The room's video while nobody has chosen one (1.9.0): Nexora Watch's own YouTube video, marked "default".
+    None when it is not configured (or the address is not a YouTube video). Built without any network call."""
+    if not DEFAULT_ROOM_VIDEO_URL:
+        return None
+    from resolver import _youtube  # resolver imports nothing from here; imported late all the same
+    v = _youtube(DEFAULT_ROOM_VIDEO_URL)
+    if not v:
+        return None
+    # The plain watch address: a share link's tracking part (?si=...) is not copied into every room.
+    return {**v, "url": f"https://www.youtube.com/watch?v={v['video_id']}", "title": DEFAULT_ROOM_VIDEO_TITLE,
+            "default": True, "media_id": str(uuid.uuid4())}
+
+
 async def create_room(nickname_in, name_in, net: Optional[str] = None) -> dict:
     nickname = _text(nickname_in, "nickname", 24)
     # Clients send a name in the user's language; this default only serves callers that send none.
@@ -198,8 +212,9 @@ async def create_room(nickname_in, name_in, net: Optional[str] = None) -> dict:
     for _ in range(20):
         code = "".join(secrets.choice(ALPHABET) for _ in range(6))
         host_id = str(uuid.uuid4())
+        welcome = welcome_video()  # paused at the start until the host starts it (1.9.0)
         room = Room(code=code, name=name, host_id=host_id, created_at=now, expires_at=now + timedelta(seconds=ROOM_LIFETIME_S),
-                    host_nick=nick_key(nickname), net=net)
+                    host_nick=nick_key(nickname), net=net, video=welcome)
         try:
             await db.rooms.insert_one(room.to_mongo())
         except DuplicateKeyError:
@@ -210,7 +225,7 @@ async def create_room(nickname_in, name_in, net: Optional[str] = None) -> dict:
             token_hash=hash_token(token), joined_at=now, last_seen_at=now,
         )
         await db.room_participants.insert_one(host.to_mongo())
-        await db.room_playback.insert_one(RoomPlayback(room_code=code, updated_at=now_ms()).to_mongo())
+        await db.room_playback.insert_one(RoomPlayback(room_code=code, media_id=(welcome or {}).get("media_id"), updated_at=now_ms()).to_mongo())
         await system_message(code, f"{nickname} odayı kurdu", "created", nickname)
         room = await get_room(code)
         return {"room": await room_view(room), "participant": participant_view(host), "token": token}
@@ -287,6 +302,8 @@ async def set_online(code: str, participant_id: str, online: bool):
 
 async def set_video(room: Room, host: RoomParticipant, video: Optional[dict]) -> dict:
     require_host(host)
+    if video is None:  # cleared: the room waits for a video again, with the welcome video when there is one
+        video = welcome_video()
     source_id = (video or {}).get("media_id") or str(uuid.uuid4())
     if video is not None:
         video = {**video, "media_id": source_id}
@@ -387,7 +404,7 @@ async def list_public(limit: int = 20) -> list[dict]:
     async for d in cur:
         room = Room.from_mongo(d)
         people = len(set(hub.online_ids(room.code)))
-        video = room.video or {}
+        video = room.video if room.video and not room.video.get("default") else {}  # the welcome video is no title
         out.append({"code": room.code, "name": room.name, "video_title": video.get("title") or None, "people": people})
     out.sort(key=lambda r: -r["people"])
     return out[:limit]

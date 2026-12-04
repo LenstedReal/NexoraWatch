@@ -12,6 +12,12 @@ Bu ortamdan tiktok.com ve instagram.com açılamıyor; aşağıdakiler taklit sa
   odaya girmeli. Açılmazsa: Ayarlar → Uygulamalar → Nexora Watch → Varsayılan olarak aç → adres işaretli mi. Bağlantı
   Chrome'da açılırsa katılma ekranındaki "Uygulama yüklüyse uygulamada aç" uygulamayı açmalı. Play'den kurulan sürüm için
   Play'in imza parmak izi `ANDROID_APP_SIGNING_SHA256` değişkenine girilmeli (docs/DEPLOY.md).
+- **Karşılama videosu (1.9.0; `youtube.com/watch?v=jCga-KdHZOc`):** yeni odada video kendiliğinden başlamamalı;
+  oda sahibi oynatınca ikinci telefonda da aynı anda oynamalı; misafir dokununca oda için başlatamamalı ("Oda sahibi
+  başlatınca herkeste birlikte oynar"). Bir bağlantı ayarlanınca karşılama videosu gitmeli; uygulamanın tarayıcısından
+  seçilen ilk video sıraya değil doğrudan odaya gelmeli. YouTube'da video "Herkese açık" ya da "Liste dışı" kalmalı
+  (gizli video başka sitede oynamaz), yaş sınırı olmamalı ve "Yerleştirmeye izin ver" açık kalmalı. Bu oturumda
+  YouTube'a erişilemediği için videonun sitede oynadığı burada denenemedi.
 - **Tek açık oda (1.8.9):** telefonda uygulamadan oda kur; aynı telefonda sitede (Chrome) aynı rumuzla oda kurmayı dene:
   "Bu ağda bu rumuzla açık bir oda zaten var" yazmalı (cihazlar bağlı değilken). Cihazları bağladıktan sonra aynı deneme
   "Zaten açık bir odan var" kutusunu, odanın adı ve koduyla göstermeli; "Odaya git" odaya götürmeli, "Onu kapat, yenisini

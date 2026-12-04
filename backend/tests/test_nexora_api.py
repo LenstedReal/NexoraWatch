@@ -468,7 +468,9 @@ def test_resolve_unsynced_sources_are_refused():
 
 # Queue ("Sıra"): everyone adds and votes, only the host plays/removes, sorted by votes then time
 def _fresh_room():
-    h = requests.post(f"{API}/rooms", json={"nickname": "TEST_q_host"}).json()
+    # A new host nickname each time: since 1.8.9 the same nickname from the same network cannot open a second room
+    # while the first one is open (one open room per person).
+    h = requests.post(f"{API}/rooms", json={"nickname": f"TEST_q_{uuid.uuid4().hex[:6]}"}).json()
     code = h["room"]["code"]
     g = requests.post(f"{API}/rooms/{code}/join", json={"nickname": "TEST_q_guest"}).json()
     return code, h, g

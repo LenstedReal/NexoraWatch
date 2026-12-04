@@ -17,6 +17,9 @@
 .stage.prov .stage-tools{position:static;flex:none;margin-left:auto;display:flex;gap:6px;opacity:1}
 .stage.prov .stage-tools button{width:36px;height:36px;background:var(--s3);border-color:var(--bd2);backdrop-filter:none}
 .stage.prov .stage-tools button:hover{background:var(--s4)}
+/* 1.9.0: the host's "Video ekle" next to the welcome video */
+.stage.prov .stage-add{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--bd2);background:var(--s3);color:var(--tx);font:600 13px var(--font);cursor:pointer}
+.stage.prov .stage-add:hover{background:var(--s4)}
 .stage.prov:fullscreen .stage-pic{aspect-ratio:auto}
 
 /* sideways phone: the bar is a rail on the right; long texts give way to icons */
@@ -29,6 +32,7 @@
   .stage.prov .stage-tools{flex-direction:column;margin:0;order:-1}
   .stage.prov .gesture,.stage.prov .sound{padding:0;width:40px;height:40px;justify-content:center;border-radius:12px}
   .stage.prov .stage-chip{padding:0;width:36px;height:36px;justify-content:center}
+  .stage.prov .stage-add{padding:0;width:40px;height:40px;justify-content:center;border-radius:12px}
 }
 
 /* Vertical videos (TikTok, Shorts, reels, phone clips) on an upright phone: a taller picture instead of a 16:9 strip
